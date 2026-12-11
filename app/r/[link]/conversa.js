@@ -186,7 +186,6 @@ export default function Conversa({ link }) {
         </div>
       ))}
       {ocupado && <p className="pergunta suave">Lendo a sua resposta…</p>}
-      <div ref={fim} />
       {aberta ? (
         <div className="rodape"><div className="dentro">
           <textarea placeholder="Escreva aqui, ou toque no microfone e fale." value={texto} onChange={(e) => setTexto(e.target.value)} />
@@ -202,6 +201,7 @@ export default function Conversa({ link }) {
           {erro && <p className="erro">{erro}</p>}
         </div></div>
       ) : null}
+      <div ref={fim} />
     </main>
   );
 }

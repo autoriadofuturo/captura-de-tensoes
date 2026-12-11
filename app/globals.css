@@ -1,7 +1,7 @@
 :root { --fundo:#f7f5f0; --texto:#1f1f1f; --suave:#6b6b6b; --linha:#e2ded5; --destaque:#2f5d50; --bolha:#ffffff; }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--fundo); color:var(--texto); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-main { max-width: 640px; margin: 0 auto; padding: 20px 16px 140px; }
+main { max-width: 640px; margin: 0 auto; padding: 20px 16px calc(120px + env(safe-area-inset-bottom)); }
 h1 { font-size: 22px; margin: 8px 0 16px; }
 p { margin: 0 0 12px; }
 .suave { color: var(--suave); font-size: 15px; }
@@ -16,8 +16,8 @@ button:disabled { opacity: .5; }
 .resposta { background: var(--bolha); border: 1px solid var(--linha); border-radius: 14px 14px 4px 14px; padding: 12px 14px; margin: 6px 0 6px 40px; white-space: pre-wrap; }
 .chave { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-align: center; padding: 14px; background: #fff; border: 2px dashed var(--destaque); border-radius: 12px; margin: 12px 0; }
 .erro { color: #a33; margin-top: 8px; }
-.rodape { position: fixed; left: 0; right: 0; bottom: 0; background: var(--fundo); border-top: 1px solid var(--linha); padding: 10px 16px; }
-.rodape .dentro { max-width: 640px; margin: 0 auto; }
+.rodape { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); }
+.rodape .dentro { }
 .mic { background: #fff; color: var(--destaque); border: 1px solid var(--destaque); min-width: 52px; }
 .mic.ouvindo { background: #a33; color: #fff; border-color: #a33; }
 .opcao { display:block; width:100%; text-align:left; background:#fff; color:var(--texto); border:1px solid var(--linha); margin:8px 0; }
