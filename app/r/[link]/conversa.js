@@ -8,31 +8,51 @@ async function chamar(caminho, corpo) {
   return d;
 }
 
-function Microfone({ aoFalar }) {
+function Microfone({ texto, setTexto }) {
   const [suportado, setSuportado] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
+  const [aviso, setAviso] = useState("");
   const rec = useRef(null);
+  const base = useRef("");
+  const textoAtual = useRef(texto);
+  textoAtual.current = texto;
   useEffect(() => {
     const R = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
     if (!R) return;
     const r = new R();
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     r.lang = "pt-BR";
-    r.continuous = true;
-    r.interimResults = false;
+    r.continuous = !ios; // no iPhone, a escuta contínua falha; cada toque grava uma fala
+    r.interimResults = true;
     r.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) aoFalar(e.results[i][0].transcript);
+      let falado = "";
+      for (let i = 0; i < e.results.length; i++) falado += e.results[i][0].transcript;
+      setTexto((base.current ? base.current + " " : "") + falado.trim());
     };
     r.onend = () => setOuvindo(false);
-    r.onerror = () => setOuvindo(false);
+    r.onerror = (e) => {
+      setOuvindo(false);
+      if (e.error === "not-allowed") setAviso("Permita o uso do microfone nas configurações do navegador.");
+      else if (e.error === "service-not-allowed") setAviso("No iPhone, ative o Ditado em Ajustes > Geral > Teclado.");
+      else if (e.error !== "no-speech" && e.error !== "aborted") setAviso("O microfone não funcionou agora. Você pode escrever.");
+    };
     rec.current = r;
     setSuportado(true);
-  }, [aoFalar]);
+  }, [setTexto]);
   if (!suportado) return null;
   return (
-    <button type="button" className={`mic ${ouvindo ? "ouvindo" : ""}`} aria-label={ouvindo ? "Parar de ouvir" : "Falar"}
-      onClick={() => { if (ouvindo) { rec.current.stop(); } else { rec.current.start(); setOuvindo(true); } }}>
-      {ouvindo ? "■" : "🎤"}
-    </button>
+    <>
+      <button type="button" className={`mic ${ouvindo ? "ouvindo" : ""}`} aria-label={ouvindo ? "Parar de ouvir" : "Falar"}
+        onClick={() => {
+          setAviso("");
+          if (ouvindo) { rec.current.stop(); return; }
+          base.current = textoAtual.current.trim();
+          try { rec.current.start(); setOuvindo(true); } catch { setAviso("Toque de novo para falar."); }
+        }}>
+        {ouvindo ? "■ Parar" : "🎤 Falar"}
+      </button>
+      {aviso && <p className="erro" style={{ width: "100%" }}>{aviso}</p>}
+    </>
   );
 }
 
@@ -69,7 +89,6 @@ export default function Conversa({ link }) {
   useEffect(() => { acao(async () => aplicar(await chamar("/api/sessao", { link }))); }, [link]);
   useEffect(() => { fim.current?.scrollIntoView({ behavior: "smooth" }); }, [turnos, fase]);
 
-  const aoFalar = useRef((t) => setTexto((v) => (v ? v + " " : "") + t)).current;
 
   if (fase === "carregando") return <main><p className="suave">Carregando…</p></main>;
   if (fase === "fechada") return <main><h1>{org || "Escuta"}</h1><p>Esta escuta não está aberta no momento.</p></main>;
@@ -166,13 +185,13 @@ export default function Conversa({ link }) {
           {t.resposta && <div className="resposta">{t.resposta}</div>}
         </div>
       ))}
-      {ocupado && <p className="suave">Lendo a sua resposta…</p>}
+      {ocupado && <p className="pergunta suave">Lendo a sua resposta…</p>}
       <div ref={fim} />
       {aberta ? (
         <div className="rodape"><div className="dentro">
           <textarea placeholder="Escreva aqui, ou toque no microfone e fale." value={texto} onChange={(e) => setTexto(e.target.value)} />
           <div className="linha">
-            <Microfone aoFalar={aoFalar} />
+            <Microfone texto={texto} setTexto={setTexto} />
             <button style={{ flex: 1 }} disabled={ocupado || !texto.trim()} onClick={() => acao(async () => {
               const d = await chamar("/api/responder", { resposta: texto });
               setTexto("");

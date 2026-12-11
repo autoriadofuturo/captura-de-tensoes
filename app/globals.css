@@ -11,7 +11,7 @@ textarea { min-height: 96px; resize: vertical; }
 button { font: inherit; border: 0; border-radius: 10px; padding: 12px 18px; background: var(--destaque); color: #fff; cursor: pointer; }
 button.secundario { background: transparent; color: var(--destaque); border: 1px solid var(--destaque); }
 button:disabled { opacity: .5; }
-.linha { display: flex; gap: 8px; margin-top: 10px; }
+.linha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .pergunta { background: #e9efe9; border-radius: 14px 14px 14px 4px; padding: 12px 14px; margin: 14px 0 6px; }
 .resposta { background: var(--bolha); border: 1px solid var(--linha); border-radius: 14px 14px 4px 14px; padding: 12px 14px; margin: 6px 0 6px 40px; white-space: pre-wrap; }
 .chave { font-size: 24px; font-weight: 700; letter-spacing: 1px; text-align: center; padding: 14px; background: #fff; border: 2px dashed var(--destaque); border-radius: 12px; margin: 12px 0; }
