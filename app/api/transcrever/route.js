@@ -5,6 +5,7 @@ import { chaveDoPedido, buscarSessao, erro } from "@/lib/sessao";
 
 export const maxDuration = 60;
 const LIMITE_BYTES = 5 * 1024 * 1024; // cerca de 3 minutos de fala
+const LIMITE_SESSAO = Number(process.env.LIMITE_AUDIO_SESSAO_SEGUNDOS) || 30 * 60; // teto de fala por pessoa
 
 let cliente;
 function oa() {
@@ -18,9 +19,12 @@ export async function POST(req) {
 
   const form = await req.formData().catch(() => null);
   const audio = form?.get("audio");
-  const segundos = Math.min(Math.round(Number(form?.get("segundos")) || 0), 600);
+  const segundos = Math.min(Math.max(Math.round(Number(form?.get("segundos")) || 0), 1), 180);
   if (!audio || typeof audio === "string") return erro("Áudio não recebido.");
   if (audio.size > LIMITE_BYTES) return erro("Fala muito longa. Grave em partes de até 3 minutos.");
+
+  const { data: cabe } = await db().rpc("reservar_audio", { p_sessao_id: sessao.id, p_segundos: segundos, p_limite: LIMITE_SESSAO });
+  if (!cabe) return erro("Você já usou todo o tempo de fala desta conversa. Continue escrevendo, por favor.", 429);
 
   try {
     const nome = (audio.type || "").includes("mp4") ? "fala.mp4" : "fala.webm";

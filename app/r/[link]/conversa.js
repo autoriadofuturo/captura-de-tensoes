@@ -9,6 +9,7 @@ async function chamar(caminho, corpo) {
 }
 
 const LIMITE_SEGUNDOS = 180;
+const SILENCIO_SEGUNDOS = 12; // desliga sozinho depois de tanto tempo sem voz
 
 function Microfone({ setTexto, desativado }) {
   const [suportado, setSuportado] = useState(false);
@@ -19,6 +20,8 @@ function Microfone({ setTexto, desativado }) {
   const pedacos = useRef([]);
   const inicio = useRef(0);
   const relogio = useRef(null);
+  const ultimoSom = useRef(0);
+  const motivo = useRef("");
 
   useEffect(() => {
     setSuportado(typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined");
@@ -55,15 +58,46 @@ function Microfone({ setTexto, desativado }) {
         clearInterval(relogio.current);
         const duracao = Math.round((Date.now() - inicio.current) / 1000);
         const blob = new Blob(pedacos.current, { type: g.mimeType || tipo || "audio/webm" });
+        audioCtx?.close().catch(() => {});
+        document.removeEventListener("visibilitychange", aoSair);
+        if (motivo.current === "silencio") {
+          setAviso("O microfone desligou porque ficou em silêncio. Toque em Falar para continuar.");
+          // Se não houve voz nenhuma, não envia nada (não gasta transcrição).
+          if (duracao <= SILENCIO_SEGUNDOS + 1) { setEstado("parado"); return; }
+        }
         if (blob.size) enviar(blob, duracao); else setEstado("parado");
       };
+      // Detecta silêncio pelo volume do microfone, sem enviar nada a ninguém.
+      let audioCtx = null, medidor = null;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        medidor = audioCtx.createAnalyser();
+        medidor.fftSize = 1024;
+        audioCtx.createMediaStreamSource(fluxo).connect(medidor);
+        await audioCtx.resume();
+        // Se o navegador não liberar a medição, só vale o limite de 3 minutos (nunca corta quem está falando).
+        if (audioCtx.state !== "running") medidor = null;
+      } catch { medidor = null; }
+      const amostra = new Uint8Array(1024);
+      const aoSair = () => { if (document.hidden && g.state === "recording") { motivo.current = "saiu"; g.stop(); } };
+      document.addEventListener("visibilitychange", aoSair);
+      motivo.current = "";
+      ultimoSom.current = Date.now();
       gravador.current = g;
       inicio.current = Date.now();
       setSegundos(0);
       relogio.current = setInterval(() => {
         const s = Math.round((Date.now() - inicio.current) / 1000);
         setSegundos(s);
-        if (s >= LIMITE_SEGUNDOS && g.state === "recording") g.stop();
+        if (medidor) {
+          medidor.getByteTimeDomainData(amostra);
+          let pico = 0;
+          for (const v of amostra) pico = Math.max(pico, Math.abs(v - 128));
+          if (pico > 6) ultimoSom.current = Date.now();
+        }
+        if (g.state !== "recording") return;
+        if (s >= LIMITE_SEGUNDOS) { motivo.current = "limite"; g.stop(); }
+        else if (Date.now() - ultimoSom.current > SILENCIO_SEGUNDOS * 1000) { motivo.current = "silencio"; g.stop(); }
       }, 500);
       g.start();
       setEstado("gravando");
