@@ -131,6 +131,7 @@ export default function Conversa({ link }) {
   const [email, setEmail] = useState("");
   const [codigo, setCodigo] = useState("");
   const [codigoTeste, setCodigoTeste] = useState("");
+  const [emailTeste, setEmailTeste] = useState(null);
   const [chave, setChave] = useState("");
   const [chaveDigitada, setChaveDigitada] = useState("");
   const [texto, setTexto] = useState("");
@@ -175,7 +176,7 @@ export default function Conversa({ link }) {
         <div className="linha">
           <button disabled={ocupado || !email} onClick={() => acao(async () => {
             const d = await chamar("/api/ingresso", { link, email });
-            if (d.codigo_teste) setCodigoTeste(d.codigo_teste);
+            if (d.codigo_teste) { setCodigoTeste(d.codigo_teste); setEmailTeste(d.email_enviado); }
             setFase("codigo");
           })}>Receber código</button>
         </div>
@@ -200,7 +201,7 @@ export default function Conversa({ link }) {
       <h1>Digite o código</h1>
       <div className="cartao">
         <p>Enviamos um código para o seu e-mail. Ele vale para uma única entrada.</p>
-        {codigoTeste && <p className="suave">Modo de teste: o seu código é <b>{codigoTeste}</b></p>}
+        {codigoTeste && <p className="suave">Modo de teste: o seu código é <b>{codigoTeste}</b>. {emailTeste ? "O e-mail também foi enviado." : "O e-mail NÃO foi enviado."}</p>}
         <input placeholder="XXXX-XXXX" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())} />
         <div className="linha">
           <button disabled={ocupado || !codigo} onClick={() => acao(async () => {

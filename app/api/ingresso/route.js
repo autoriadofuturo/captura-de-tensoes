@@ -42,7 +42,7 @@ export async function POST(req) {
   });
 
   try {
-    await enviarCodigo(email.trim(), codigo, org.nome);
+    var enviado = await enviarCodigo(email.trim(), codigo, org.nome);
   } catch {
     // O envio falhou: desfaz o ingresso, para a pessoa não perder uma das duas chances.
     await db().from("ingressos_pendentes").delete().eq("hash_codigo", resumo(codigo));
@@ -50,5 +50,5 @@ export async function POST(req) {
     else await db().from("ingressos_emitidos").delete().eq("organizacao_id", org.id).eq("impressao", impressao);
     return erro("Não conseguimos enviar o e-mail agora. Tente de novo em alguns minutos.", 502);
   }
-  return Response.json({ ok: true, recomeco: Boolean(ja), ...(modoTeste() ? { codigo_teste: codigo } : {}) });
+  return Response.json({ ok: true, recomeco: Boolean(ja), ...(modoTeste() ? { codigo_teste: codigo, email_enviado: enviado } : {}) });
 }
