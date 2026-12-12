@@ -167,7 +167,7 @@ export default function Conversa({ link }) {
       <h1>Escuta · {org}</h1>
       <div className="cartao">
         {abertura.map((p, i) => <p key={i}>{p}</p>)}
-        <p className="suave">Leva cerca de 20 minutos. Você pode parar e voltar depois.</p>
+        <p className="suave">Você pode parar e voltar depois.</p>
       </div>
       <div className="cartao">
         <p><b>Para começar, informe o seu e-mail de trabalho.</b></p>
