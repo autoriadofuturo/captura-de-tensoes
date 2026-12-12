@@ -1,0 +1,66 @@
+// Setup das escutas pelo facilitador: listar, criar, abrir e fechar. Protegido por ADMIN_SENHA.
+import { randomBytes } from "node:crypto";
+import { db, hoje } from "@/lib/db";
+import { MODELOS } from "@/lib/modelos";
+import { senhaAdminOk } from "@/lib/admin";
+import { erro } from "@/lib/sessao";
+
+const MINIMO_GRUPO = 5;
+const LETRAS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function novoLink() {
+  return [...randomBytes(12)].map((b) => LETRAS[b % LETRAS.length]).join("");
+}
+
+async function listar() {
+  const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo").neq("estado", "apagada").order("prazo", { ascending: false });
+  const { data: sessoes } = await db().from("sessoes").select("organizacao_id,estado");
+  return (orgs || []).map((o) => {
+    const s = (sessoes || []).filter((x) => x.organizacao_id === o.id);
+    return { ...o, modelo_nome: MODELOS[o.modelo]?.nome || o.modelo, iniciadas: s.length, concluidas: s.filter((x) => x.estado === "concluida").length };
+  });
+}
+
+export async function POST(req) {
+  const c = await req.json().catch(() => ({}));
+  if (!(await senhaAdminOk(c.senha))) return erro("Senha incorreta.", 401);
+
+  if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome })) });
+
+  if (c.acao === "estado") {
+    if (!["aberta", "fechada"].includes(c.estado)) return erro("Estado inválido.");
+    await db().from("organizacoes").update({ estado: c.estado }).eq("link", String(c.link || ""));
+    return Response.json({ escutas: await listar() });
+  }
+
+  if (c.acao === "criar") {
+    const nome = String(c.nome || "").trim();
+    if (!nome) return erro("Informe o nome da organização.");
+    if (!MODELOS[c.modelo]) return erro("Escolha o modelo de escuta.");
+    const prazo = String(c.prazo || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo) || prazo < hoje()) return erro("Informe um prazo de hoje em diante.");
+    const dominios = String(c.dominios || "").toLowerCase().split(/[\s,;]+/).map((d) => d.replace(/^@/, "").trim()).filter(Boolean);
+    if (!dominios.length || dominios.some((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))) return erro("Confira os domínios de e-mail (ex.: empresa.com.br).");
+
+    // Grupos: uma linha por grupo, "nome; pessoas". Vazio = um grupo só com o total.
+    let grupos = String(c.grupos || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+      const [rotulo, n] = l.split(";").map((x) => x.trim());
+      return { rotulo, pessoas: Number(n) };
+    });
+    if (!grupos.length) grupos = [{ rotulo: "Todas as pessoas", pessoas: Number(c.total) }];
+    if (grupos.some((g) => !g.rotulo || !Number.isInteger(g.pessoas))) return erro("Cada grupo precisa de nome e número de pessoas, separados por ponto e vírgula.");
+    const pequenos = grupos.filter((g) => g.pessoas < MINIMO_GRUPO);
+    if (pequenos.length) return erro(`Grupos com menos de ${MINIMO_GRUPO} pessoas identificam quem respondeu. Junte estes com outros: ${pequenos.map((g) => g.rotulo).join(", ")}.`);
+
+    const { data: org, error } = await db().from("organizacoes").insert({
+      nome, link: novoLink(), prazo, modelo: c.modelo, estado: "aberta",
+      contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
+      contratante_nome: String(c.contratante_nome || "").trim() || null,
+      contratante_email: String(c.contratante_email || "").trim().toLowerCase() || null,
+    }).select("id,link").single();
+    if (error) return erro("Não consegui criar agora. Tente de novo.", 500);
+    await db().from("dominios").insert(dominios.map((d) => ({ organizacao_id: org.id, dominio: d })));
+    await db().from("recortes").insert(grupos.map((g) => ({ organizacao_id: org.id, nivel: g.rotulo, rotulo: g.rotulo, pessoas: g.pessoas })));
+    return Response.json({ link: org.link, escutas: await listar() });
+  }
+  return erro("Ação inválida.");
+}

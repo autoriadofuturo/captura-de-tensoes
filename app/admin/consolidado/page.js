@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 async function chamar(corpo) {
   const r = await fetch("/api/consolidar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
@@ -15,6 +15,7 @@ export default function Consolidado() {
   const [texto, setTexto] = useState("");
   const [andamento, setAndamento] = useState("");
   const [erro, setErro] = useState("");
+  useEffect(() => { const l = new URLSearchParams(window.location.search).get("link"); if (l) setLink(l); }, []);
 
   async function gerar() {
     setErro(""); setTexto(""); setResumo(null);
