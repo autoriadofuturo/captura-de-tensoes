@@ -1,7 +1,7 @@
 // Passo 3: a pessoa responde; a IA processa e escolhe a próxima pergunta.
 // Só a versão com nomes trocados por papéis é gravada.
 import { db, hoje } from "@/lib/db";
-import { processarResposta, MAX_PERGUNTAS, PERGUNTA_FORTALEZAS } from "@/lib/entrevista";
+import { processarResposta, MAX_PERGUNTAS, modeloDe } from "@/lib/entrevista";
 import { chaveDoPedido, buscarSessao, erro } from "@/lib/sessao";
 
 export const maxDuration = 60;
@@ -21,10 +21,14 @@ export async function POST(req) {
   const atual = turnos?.[turnos.length - 1];
   if (!atual || atual.resposta) return erro("Nenhuma pergunta aberta.");
 
+  const { data: org } = await db().from("organizacoes").select("modelo,contexto").eq("id", sessao.organizacao_id).single();
+  const modelo = modeloDe(org?.modelo);
   const ultima = atual.territorio === "fortalezas";
   let r;
   try {
     r = await processarResposta({
+      modelo,
+      contexto: org?.contexto || "",
       turnosAnteriores: turnos.slice(0, -1),
       perguntaAtual: atual.pergunta,
       respostaBruta: texto,
@@ -53,7 +57,7 @@ export async function POST(req) {
 
   const feitas = turnos.length;
   const fechar = d.pronta_para_fechar || !d.proxima_pergunta || feitas >= MAX_PERGUNTAS - 1;
-  const proxima = fechar ? PERGUNTA_FORTALEZAS : { territorio: d.proximo_territorio || "outro", texto: d.proxima_pergunta };
+  const proxima = fechar ? modelo.fechamento : { territorio: d.proximo_territorio || "outro", texto: d.proxima_pergunta };
   await db().from("turnos").insert({
     sessao_id: sessao.id, ordem: atual.ordem + 1, territorio: proxima.territorio, pergunta: proxima.texto,
   });

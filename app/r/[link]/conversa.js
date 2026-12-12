@@ -125,6 +125,7 @@ function Microfone({ setTexto, desativado }) {
 export default function Conversa({ link }) {
   const [fase, setFase] = useState("carregando");
   const [org, setOrg] = useState("");
+  const [abertura, setAbertura] = useState([]);
   const [recortes, setRecortes] = useState([]);
   const [turnos, setTurnos] = useState([]);
   const [email, setEmail] = useState("");
@@ -139,6 +140,7 @@ export default function Conversa({ link }) {
 
   function aplicar(d) {
     setOrg(d.organizacao || "");
+    if (d.abertura) setAbertura(d.abertura);
     if (d.recortes) setRecortes(d.recortes);
     if (!d.sessao) { setFase(d.estado === "aberta" ? "abertura" : "fechada"); return; }
     setTurnos(d.sessao.turnos);
@@ -163,8 +165,7 @@ export default function Conversa({ link }) {
     <main>
       <h1>Escuta · {org}</h1>
       <div className="cartao">
-        <p>Antes do nosso encontro, quero entender o que está vivo para cada pessoa. As respostas são anônimas: o que levo são temas e padrões, nunca falas individuais.</p>
-        <p>Descreva o que você vê e ouve, não só a sua opinião. Em vez de &quot;falta comunicação&quot;, algo como &quot;os projetos chegam à operação sem o que foi combinado com o cliente&quot;. Use papéis e áreas, não nomes.</p>
+        {abertura.map((p, i) => <p key={i}>{p}</p>)}
         <p className="suave">Leva cerca de 20 minutos. Você pode parar e voltar depois.</p>
       </div>
       <div className="cartao">

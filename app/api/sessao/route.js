@@ -1,6 +1,6 @@
 // Estado da conversa (GET/POST com chave) e escolha do lugar de onde a pessoa fala.
 import { db } from "@/lib/db";
-import { PRIMEIRA_PERGUNTA } from "@/lib/entrevista";
+import { modeloDe } from "@/lib/modelos";
 import { chaveDoPedido, buscarSessao, gravarCookie, organizacaoPorLink, erro } from "@/lib/sessao";
 
 async function estado(sessao) {
@@ -20,17 +20,19 @@ export async function POST(req) {
   const chave = await chaveDoPedido(corpo);
   const sessao = await buscarSessao(chave);
   if (!sessao || sessao.organizacao_id !== org.id) {
-    return Response.json({ organizacao: org.nome, estado: org.estado, sessao: null });
+    return Response.json({ organizacao: org.nome, estado: org.estado, abertura: modeloDe(org.modelo).abertura, sessao: null });
   }
   if (corpo.chave) await gravarCookie(corpo.chave);
 
+  // Com um grupo só, não há o que escolher: a conversa começa direto.
+  if (!sessao.recorte_id && (recortes || []).length === 1) corpo.recorte_id = recortes[0].id;
   if (corpo.recorte_id && !sessao.recorte_id) {
     if (!(recortes || []).some((r) => r.id === corpo.recorte_id)) return erro("Opção inválida.");
     await db().from("sessoes").update({ recorte_id: corpo.recorte_id, perguntas: 1 }).eq("id", sessao.id);
     await db().from("turnos").insert({
-      sessao_id: sessao.id, ordem: 1, territorio: PRIMEIRA_PERGUNTA.territorio, pergunta: PRIMEIRA_PERGUNTA.texto,
+      sessao_id: sessao.id, ordem: 1, territorio: modeloDe(org.modelo).primeira.territorio, pergunta: modeloDe(org.modelo).primeira.texto,
     });
     sessao.recorte_id = corpo.recorte_id;
   }
-  return Response.json({ organizacao: org.nome, recortes, sessao: await estado(sessao) });
+  return Response.json({ organizacao: org.nome, abertura: modeloDe(org.modelo).abertura, recortes, sessao: await estado(sessao) });
 }
