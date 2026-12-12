@@ -34,5 +34,5 @@ export async function POST(req) {
     });
     sessao.recorte_id = corpo.recorte_id;
   }
-  return Response.json({ organizacao: org.nome, abertura: modeloDe(org.modelo).abertura, recortes, sessao: await estado(sessao) });
+  return Response.json({ organizacao: org.nome, abertura: modeloDe(org.modelo).abertura, max_perguntas: modeloDe(org.modelo).maxPerguntas || 12, recortes, sessao: await estado(sessao) });
 }

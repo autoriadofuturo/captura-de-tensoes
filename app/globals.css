@@ -21,3 +21,13 @@ button:disabled { opacity: .5; }
 .mic { background: #fff; color: var(--destaque); border: 1px solid var(--destaque); min-width: 52px; }
 .mic.ouvindo { background: #a33; color: #fff; border-color: #a33; }
 .opcao { display:block; width:100%; text-align:left; background:#fff; color:var(--texto); border:1px solid var(--linha); margin:8px 0; }
+
+.numero { font-size: 13px; color: var(--suave); margin: 18px 0 -8px; }
+.reescrever { background: transparent; color: var(--suave); padding: 2px 0; font-size: 14px; display: block; margin: 0 0 6px auto; text-decoration: underline; }
+.confirmar { background: #fff8e6; border: 1px solid #ecd9a6; border-radius: 12px; padding: 12px; margin: 6px 0 10px 40px; font-size: 15px; }
+.lendo { display: flex; align-items: center; gap: 6px; background: var(--destaque); color: #fff; border-radius: 12px; padding: 14px 16px; margin: 16px 0; font-size: 16px; position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.lendo span:last-child { margin-left: 8px; }
+.ponto { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulsar 1.2s infinite ease-in-out; }
+.ponto:nth-child(2) { animation-delay: .2s; }
+.ponto:nth-child(3) { animation-delay: .4s; }
+@keyframes pulsar { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.1); } }

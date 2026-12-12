@@ -126,6 +126,9 @@ export default function Conversa({ link }) {
   const [fase, setFase] = useState("carregando");
   const [org, setOrg] = useState("");
   const [abertura, setAbertura] = useState([]);
+  const [maxPerguntas, setMaxPerguntas] = useState(0);
+  const [confirmar, setConfirmar] = useState(0);
+  const caixa = useRef(null);
   const [recortes, setRecortes] = useState([]);
   const [turnos, setTurnos] = useState([]);
   const [email, setEmail] = useState("");
@@ -142,6 +145,7 @@ export default function Conversa({ link }) {
   function aplicar(d) {
     setOrg(d.organizacao || "");
     if (d.abertura) setAbertura(d.abertura);
+    if (d.max_perguntas) setMaxPerguntas(d.max_perguntas);
     if (d.recortes) setRecortes(d.recortes);
     if (!d.sessao) { setFase(d.estado === "aberta" ? "abertura" : "fechada"); return; }
     setTurnos(d.sessao.turnos);
@@ -249,14 +253,37 @@ export default function Conversa({ link }) {
       <h1>Escuta · {org}</h1>
       {turnos.map((t) => (
         <div key={t.ordem}>
+          <div className="numero">Pergunta {t.ordem}{maxPerguntas ? ` de até ${maxPerguntas}` : ""}</div>
           <div className="pergunta">{t.pergunta}</div>
           {t.resposta && <div className="resposta">{t.resposta}</div>}
+          {t.resposta && !ocupado && (confirmar === t.ordem ? (
+            <div className="confirmar">
+              <p>{t.ordem < turnos.length - 1 ? "As perguntas que vieram depois desta serão refeitas a partir da sua nova resposta. " : ""}Quer reescrever esta resposta?</p>
+              <div className="linha">
+                <button onClick={() => acao(async () => {
+                  const d = await chamar("/api/reescrever", { ordem: t.ordem });
+                  setConfirmar(0);
+                  aplicar(await chamar("/api/sessao", { link }));
+                  setTexto(d.anterior || "");
+                  setTimeout(() => caixa.current?.focus(), 100);
+                })}>Sim, reescrever</button>
+                <button className="secundario" onClick={() => setConfirmar(0)}>Cancelar</button>
+              </div>
+            </div>
+          ) : (
+            <button className="reescrever" onClick={() => setConfirmar(t.ordem)}>Reescrever resposta {t.ordem}</button>
+          ))}
         </div>
       ))}
-      {ocupado && <p className="pergunta suave">Lendo a sua resposta…</p>}
+      {ocupado && (
+        <div className="lendo" role="status">
+          <span className="ponto" /><span className="ponto" /><span className="ponto" />
+          <span>Lendo a sua resposta e preparando a próxima pergunta</span>
+        </div>
+      )}
       {aberta ? (
         <div className="rodape"><div className="dentro">
-          <textarea placeholder="Escreva aqui, ou toque em Falar. A fala vira texto e o áudio não é guardado." value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <textarea ref={caixa} placeholder="Escreva aqui, ou toque em Falar. A fala vira texto e o áudio não é guardado." value={texto} onChange={(e) => setTexto(e.target.value)} />
           <div className="linha">
             <Microfone setTexto={setTexto} desativado={ocupado} />
             <button style={{ flex: 1 }} disabled={ocupado || !texto.trim()} onClick={() => acao(async () => {
