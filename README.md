@@ -7,3 +7,5 @@ Aplicativo de escuta anônima. Especificação: produto-captura-de-tensoes.md (p
 - `supabase/migrations/` estrutura do banco (São Paulo)
 
 Variáveis na Netlify: SUPABASE_URL, SUPABASE_SECRET_KEY, ANTHROPIC_API_KEY, SEGREDO_IMPRESSAO, MOSTRAR_CODIGO_NA_TELA (só em teste), OPENAI_API_KEY (transcrição da fala), EMAIL_USUARIO e EMAIL_SENHA_APP (envio pelo Google Workspace).
+
+Chave da OpenAI: projeto padrão, permissão restrita (só Audio em Request). Basta para a transcrição.
