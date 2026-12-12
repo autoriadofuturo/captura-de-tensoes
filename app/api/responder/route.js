@@ -56,7 +56,7 @@ export async function POST(req) {
   }
 
   const feitas = turnos.length;
-  const fechar = d.pronta_para_fechar || !d.proxima_pergunta || feitas >= MAX_PERGUNTAS - 1;
+  const fechar = d.pronta_para_fechar || !d.proxima_pergunta || feitas >= (modelo.maxPerguntas || MAX_PERGUNTAS) - 1;
   const proxima = fechar ? modelo.fechamento : { territorio: d.proximo_territorio || "outro", texto: d.proxima_pergunta };
   await db().from("turnos").insert({
     sessao_id: sessao.id, ordem: atual.ordem + 1, territorio: proxima.territorio, pergunta: proxima.texto,
