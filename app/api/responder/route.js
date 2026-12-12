@@ -23,7 +23,9 @@ export async function POST(req) {
 
   const { data: org } = await db().from("organizacoes").select("modelo,contexto").eq("id", sessao.organizacao_id).single();
   const modelo = modeloDe(org?.modelo);
-  const ultima = atual.territorio === "fortalezas";
+  // Pergunta de ajuste depois do fechamento: só processa e volta para a revisão.
+  const jaFechou = turnos.some((t) => t.territorio === "fortalezas" && t.resposta && t.ordem < atual.ordem);
+  const ultima = atual.territorio === "fortalezas" || jaFechou;
   let r;
   try {
     r = await processarResposta({
@@ -41,7 +43,7 @@ export async function POST(req) {
 
   await db().from("turnos").update({
     resposta: d.resposta_processada,
-    territorio: ultima ? "fortalezas" : d.territorio,
+    territorio: jaFechou ? "ajuste" : ultima ? "fortalezas" : d.territorio,
     tem_cena: d.tem_cena,
     marcas: d.marcas,
   }).eq("sessao_id", sessao.id).eq("ordem", atual.ordem);

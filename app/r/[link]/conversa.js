@@ -128,7 +128,9 @@ export default function Conversa({ link }) {
   const [abertura, setAbertura] = useState([]);
   const [maxPerguntas, setMaxPerguntas] = useState(0);
   const [uso, setUso] = useState("");
-  const [confirmar, setConfirmar] = useState(0);
+  const [editando, setEditando] = useState(0);
+  const [textoEdicao, setTextoEdicao] = useState("");
+  const [aviso, setAviso] = useState("");
   const caixa = useRef(null);
   const [recortes, setRecortes] = useState([]);
   const [turnos, setTurnos] = useState([]);
@@ -153,7 +155,7 @@ export default function Conversa({ link }) {
     setTurnos(d.sessao.turnos);
     const ult = d.sessao.turnos[d.sessao.turnos.length - 1];
     if (d.sessao.estado === "concluida") setFase("concluida");
-    else if (ult && ult.territorio === "fortalezas" && ult.resposta) setFase("revisao");
+    else if (ult && ult.resposta && d.sessao.turnos.some((x) => x.territorio === "fortalezas" && x.resposta)) setFase("revisao");
     else if (!d.sessao.recorte_escolhido) setFase("lugar");
     else setFase("conversa");
   }
@@ -175,7 +177,7 @@ export default function Conversa({ link }) {
       <h1>Escuta · {org}</h1>
       <div className="cartao">
         {abertura.map((p, i) => <p key={i}>{p}</p>)}
-        <p className="suave">Você pode parar e voltar depois.</p>
+        <p className="suave">Você pode parar e voltar depois. <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
       </div>
       <div className="cartao">
         <p><b>Para começar, informe o seu e-mail de trabalho.</b></p>
@@ -244,6 +246,30 @@ export default function Conversa({ link }) {
     </main>
   );
 
+  // Reescrever uma resposta: nada é apagado; a IA confere a consistência e pode trazer uma pergunta de ajuste.
+  function Edicao({ t }) {
+    if (ocupado && editando !== t.ordem) return null;
+    if (editando !== t.ordem) return (
+      <button className="reescrever" onClick={() => { setEditando(t.ordem); setTextoEdicao(t.resposta); setAviso(""); }}>Reescrever resposta {t.ordem}</button>
+    );
+    return null;
+  }
+  const editor = (t) => editando === t.ordem && (
+    <div className="confirmar">
+      <p>Reescreva a resposta {t.ordem}. As outras respostas continuam como estão.</p>
+      <textarea value={textoEdicao} onChange={(e) => setTextoEdicao(e.target.value)} />
+      <div className="linha">
+        <button disabled={ocupado || !textoEdicao.trim()} onClick={() => acao(async () => {
+          const d = await chamar("/api/editar", { ordem: t.ordem, resposta: textoEdicao });
+          setEditando(0);
+          setAviso(d.ajuste ? "Sua nova resposta trouxe um ponto novo. Há uma pergunta a mais para completar." : "Resposta atualizada.");
+          aplicar(await chamar("/api/sessao", { link }));
+        })}>Salvar nova resposta</button>
+        <button className="secundario" disabled={ocupado} onClick={() => setEditando(0)}>Cancelar</button>
+      </div>
+    </div>
+  );
+
   function baixar() {
     const linhas = turnos.filter((t) => t.resposta).map((t) => `Pergunta ${t.ordem}: ${t.pergunta}\n\nSua resposta: ${t.resposta}`);
     const conteudo = `Minhas respostas · Escuta · ${org}\n\n${linhas.join("\n\n---\n\n")}\n`;
@@ -266,7 +292,7 @@ export default function Conversa({ link }) {
         <p>Sua conversa foi registrada.</p>
         <p>{uso}</p>
         <p>O que você trouxe entra junto com o que as outras pessoas trouxeram. Ninguém vê respostas individuais, nem a sua organização.</p>
-        <p className="suave">As respostas são apagadas depois que a análise é entregue. A sua chave já pode ser descartada.</p>
+        <p className="suave">As respostas são apagadas depois que a análise é entregue. A sua chave já pode ser descartada. <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
       </div>
       {botaoBaixar}
     </main>
@@ -275,32 +301,20 @@ export default function Conversa({ link }) {
   if (fase === "revisao") return (
     <main>
       <h1>Revise suas respostas</h1>
-      <p className="suave">É assim que suas respostas ficaram registradas. Nomes de pessoas aparecem trocados por papéis. Se quiser mudar algo, toque em Reescrever. Quando estiver tudo certo, toque em Concluir.</p>
+      <p className="suave">É assim que suas respostas ficaram registradas. Nomes de pessoas aparecem trocados por papéis. Se quiser mudar algo, toque em Reescrever: as outras respostas continuam como estão. Quando estiver tudo certo, toque em Concluir.</p>
       {turnos.map((t) => (
         <div key={t.ordem}>
           <div className="numero">Pergunta {t.ordem}</div>
           <div className="pergunta">{t.pergunta}</div>
           <div className="resposta">{t.resposta}</div>
-          {!ocupado && (confirmar === t.ordem ? (
-            <div className="confirmar">
-              <p>{t.ordem < turnos.length ? "As perguntas que vieram depois desta serão refeitas a partir da sua nova resposta. " : ""}Quer reescrever esta resposta?</p>
-              <div className="linha">
-                <button onClick={() => acao(async () => {
-                  const d = await chamar("/api/reescrever", { ordem: t.ordem });
-                  setConfirmar(0);
-                  aplicar(await chamar("/api/sessao", { link }));
-                  setTexto(d.anterior || "");
-                })}>Sim, reescrever</button>
-                <button className="secundario" onClick={() => setConfirmar(0)}>Cancelar</button>
-              </div>
-            </div>
-          ) : (
-            <button className="reescrever" onClick={() => setConfirmar(t.ordem)}>Reescrever resposta {t.ordem}</button>
-          ))}
+          {t.resposta && <Edicao t={t} />}
+          {editor(t)}
         </div>
       ))}
+      {aviso && <p className="suave">{aviso}</p>}
+      {ocupado && <div className="lendo" role="status"><span className="ponto" /><span className="ponto" /><span className="ponto" /><span>Lendo a sua resposta</span></div>}
       <div className="linha" style={{ marginTop: 20 }}>
-        <button style={{ flex: 1 }} disabled={ocupado} onClick={() => acao(async () => {
+        <button style={{ flex: 1 }} disabled={ocupado || !!editando} onClick={() => acao(async () => {
           await chamar("/api/concluir", {});
           setFase("concluida");
         })}>Concluir</button>
@@ -318,25 +332,11 @@ export default function Conversa({ link }) {
           <div className="numero">Pergunta {t.ordem}{maxPerguntas ? ` de até ${maxPerguntas}` : ""}</div>
           <div className="pergunta">{t.pergunta}</div>
           {t.resposta && <div className="resposta">{t.resposta}</div>}
-          {t.resposta && !ocupado && (confirmar === t.ordem ? (
-            <div className="confirmar">
-              <p>{t.ordem < turnos.length - 1 ? "As perguntas que vieram depois desta serão refeitas a partir da sua nova resposta. " : ""}Quer reescrever esta resposta?</p>
-              <div className="linha">
-                <button onClick={() => acao(async () => {
-                  const d = await chamar("/api/reescrever", { ordem: t.ordem });
-                  setConfirmar(0);
-                  aplicar(await chamar("/api/sessao", { link }));
-                  setTexto(d.anterior || "");
-                  setTimeout(() => caixa.current?.focus(), 100);
-                })}>Sim, reescrever</button>
-                <button className="secundario" onClick={() => setConfirmar(0)}>Cancelar</button>
-              </div>
-            </div>
-          ) : (
-            <button className="reescrever" onClick={() => setConfirmar(t.ordem)}>Reescrever resposta {t.ordem}</button>
-          ))}
+          {t.resposta && <Edicao t={t} />}
+          {editor(t)}
         </div>
       ))}
+      {aviso && <p className="suave">{aviso}</p>}
       {ocupado && (
         <div className="lendo" role="status">
           <span className="ponto" /><span className="ponto" /><span className="ponto" />

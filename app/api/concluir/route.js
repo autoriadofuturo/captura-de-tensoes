@@ -8,8 +8,9 @@ export async function POST(req) {
   if (!sessao) return erro("Sessão não encontrada.", 401);
   if (sessao.estado === "concluida") return Response.json({ ok: true });
   const { data: turnos } = await db().from("turnos").select("territorio,resposta").eq("sessao_id", sessao.id).order("ordem");
-  const ultimo = turnos?.[turnos.length - 1];
-  if (!ultimo || ultimo.territorio !== "fortalezas" || !ultimo.resposta) return erro("Responda a última pergunta antes de concluir.");
+  const fechou = (turnos || []).some((t) => t.territorio === "fortalezas" && t.resposta);
+  const aberta = (turnos || []).some((t) => !t.resposta);
+  if (!fechou || aberta) return erro("Responda a última pergunta antes de concluir.");
   await db().from("sessoes").update({ estado: "concluida", dia_conclusao: hoje() }).eq("id", sessao.id);
   return Response.json({ ok: true });
 }
