@@ -127,6 +127,7 @@ export default function Conversa({ link }) {
   const [org, setOrg] = useState("");
   const [abertura, setAbertura] = useState([]);
   const [maxPerguntas, setMaxPerguntas] = useState(0);
+  const [uso, setUso] = useState("");
   const [confirmar, setConfirmar] = useState(0);
   const caixa = useRef(null);
   const [recortes, setRecortes] = useState([]);
@@ -146,10 +147,13 @@ export default function Conversa({ link }) {
     setOrg(d.organizacao || "");
     if (d.abertura) setAbertura(d.abertura);
     if (d.max_perguntas) setMaxPerguntas(d.max_perguntas);
+    if (d.uso) setUso(d.uso);
     if (d.recortes) setRecortes(d.recortes);
     if (!d.sessao) { setFase(d.estado === "aberta" ? "abertura" : "fechada"); return; }
     setTurnos(d.sessao.turnos);
+    const ult = d.sessao.turnos[d.sessao.turnos.length - 1];
     if (d.sessao.estado === "concluida") setFase("concluida");
+    else if (ult && ult.territorio === "fortalezas" && ult.resposta) setFase("revisao");
     else if (!d.sessao.recorte_escolhido) setFase("lugar");
     else setFase("conversa");
   }
@@ -240,10 +244,68 @@ export default function Conversa({ link }) {
     </main>
   );
 
+  function baixar() {
+    const linhas = turnos.filter((t) => t.resposta).map((t) => `Pergunta ${t.ordem}: ${t.pergunta}\n\nSua resposta: ${t.resposta}`);
+    const conteudo = `Minhas respostas · Escuta · ${org}\n\n${linhas.join("\n\n---\n\n")}\n`;
+    const url = URL.createObjectURL(new Blob([conteudo], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = "minhas-respostas.txt"; a.click();
+    URL.revokeObjectURL(url);
+  }
+  const botaoBaixar = (
+    <div className="cartao">
+      <p><b>Quer guardar uma cópia?</b></p>
+      <p className="suave">O arquivo vai direto para este aparelho, sem passar por e-mail. Não salve em computador compartilhado ou da empresa.</p>
+      <button className="secundario" onClick={baixar}>Baixar minhas respostas</button>
+    </div>
+  );
+
   if (fase === "concluida") return (
     <main>
       <h1>Obrigado</h1>
-      <p>Sua conversa foi registrada. O que você trouxe entra como tema e padrão, nunca como fala individual.</p>
+      <div className="cartao">
+        <p>Sua conversa foi registrada.</p>
+        <p>{uso}</p>
+        <p>O que você trouxe entra junto com o que as outras pessoas trouxeram. Ninguém vê respostas individuais, nem a sua organização.</p>
+        <p className="suave">As respostas são apagadas depois que a análise é entregue. A sua chave já pode ser descartada.</p>
+      </div>
+      {botaoBaixar}
+    </main>
+  );
+
+  if (fase === "revisao") return (
+    <main>
+      <h1>Revise suas respostas</h1>
+      <p className="suave">É assim que suas respostas ficaram registradas. Nomes de pessoas aparecem trocados por papéis. Se quiser mudar algo, toque em Reescrever. Quando estiver tudo certo, toque em Concluir.</p>
+      {turnos.map((t) => (
+        <div key={t.ordem}>
+          <div className="numero">Pergunta {t.ordem}</div>
+          <div className="pergunta">{t.pergunta}</div>
+          <div className="resposta">{t.resposta}</div>
+          {!ocupado && (confirmar === t.ordem ? (
+            <div className="confirmar">
+              <p>{t.ordem < turnos.length ? "As perguntas que vieram depois desta serão refeitas a partir da sua nova resposta. " : ""}Quer reescrever esta resposta?</p>
+              <div className="linha">
+                <button onClick={() => acao(async () => {
+                  const d = await chamar("/api/reescrever", { ordem: t.ordem });
+                  setConfirmar(0);
+                  aplicar(await chamar("/api/sessao", { link }));
+                  setTexto(d.anterior || "");
+                })}>Sim, reescrever</button>
+                <button className="secundario" onClick={() => setConfirmar(0)}>Cancelar</button>
+              </div>
+            </div>
+          ) : (
+            <button className="reescrever" onClick={() => setConfirmar(t.ordem)}>Reescrever resposta {t.ordem}</button>
+          ))}
+        </div>
+      ))}
+      <div className="linha" style={{ marginTop: 20 }}>
+        <button style={{ flex: 1 }} disabled={ocupado} onClick={() => acao(async () => {
+          await chamar("/api/concluir", {});
+          setFase("concluida");
+        })}>Concluir</button>
+      </div>
+      {erro && <p className="erro">{erro}</p>}
     </main>
   );
 
@@ -289,7 +351,6 @@ export default function Conversa({ link }) {
             <button style={{ flex: 1 }} disabled={ocupado || !texto.trim()} onClick={() => acao(async () => {
               const d = await chamar("/api/responder", { resposta: texto });
               setTexto("");
-              if (d.concluida) { setFase("concluida"); return; }
               aplicar(await chamar("/api/sessao", { link }));
             })}>Enviar</button>
           </div>

@@ -12,7 +12,7 @@ function novoLink() {
 }
 
 async function listar() {
-  const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo").neq("estado", "apagada").order("prazo", { ascending: false });
+  const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto").neq("estado", "apagada").order("prazo", { ascending: false });
   const { data: sessoes } = await db().from("sessoes").select("organizacao_id,estado");
   return (orgs || []).map((o) => {
     const s = (sessoes || []).filter((x) => x.organizacao_id === o.id);
@@ -24,11 +24,22 @@ export async function POST(req) {
   const c = await req.json().catch(() => ({}));
   if (!(await senhaAdminOk(c.senha))) return erro("Senha incorreta.", 401);
 
-  if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome })) });
+  if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome, uso: m.uso })) });
 
   if (c.acao === "estado") {
     if (!["aberta", "fechada"].includes(c.estado)) return erro("Estado inválido.");
     await db().from("organizacoes").update({ estado: c.estado }).eq("link", String(c.link || ""));
+    return Response.json({ escutas: await listar() });
+  }
+
+  if (c.acao === "editar") {
+    const prazo = String(c.prazo || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return erro("Informe o prazo.");
+    const uso = String(c.uso || "").trim();
+    if (!uso) return erro("Diga para que as respostas serão usadas.");
+    await db().from("organizacoes").update({
+      prazo, uso: uso.slice(0, 600), contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
+    }).eq("link", String(c.link || ""));
     return Response.json({ escutas: await listar() });
   }
 
@@ -39,6 +50,8 @@ export async function POST(req) {
     const prazo = String(c.prazo || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo) || prazo < hoje()) return erro("Informe um prazo de hoje em diante.");
     const dominios = String(c.dominios || "").toLowerCase().split(/[\s,;]+/).map((d) => d.replace(/^@/, "").trim()).filter(Boolean);
+    const uso = String(c.uso || "").trim();
+    if (!uso) return erro("Diga para que as respostas serão usadas.");
     if (!dominios.length || dominios.some((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))) return erro("Confira os domínios de e-mail (ex.: empresa.com.br).");
 
     // Grupos: uma linha por grupo, "nome; pessoas". Vazio = um grupo só com o total.
@@ -54,6 +67,7 @@ export async function POST(req) {
     const { data: org, error } = await db().from("organizacoes").insert({
       nome, link: novoLink(), prazo, modelo: c.modelo, estado: "aberta",
       contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
+      uso: uso.slice(0, 600),
       contratante_nome: String(c.contratante_nome || "").trim() || null,
       contratante_email: String(c.contratante_email || "").trim().toLowerCase() || null,
     }).select("id,link").single();

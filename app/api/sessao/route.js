@@ -20,7 +20,7 @@ export async function POST(req) {
   const chave = await chaveDoPedido(corpo);
   const sessao = await buscarSessao(chave);
   if (!sessao || sessao.organizacao_id !== org.id) {
-    return Response.json({ organizacao: org.nome, estado: org.estado, abertura: modeloDe(org.modelo).abertura, sessao: null });
+    return Response.json({ organizacao: org.nome, estado: org.estado, abertura: modeloDe(org.modelo).abertura, uso: org.uso || modeloDe(org.modelo).uso, sessao: null });
   }
   if (corpo.chave) await gravarCookie(corpo.chave);
 
@@ -34,5 +34,5 @@ export async function POST(req) {
     });
     sessao.recorte_id = corpo.recorte_id;
   }
-  return Response.json({ organizacao: org.nome, abertura: modeloDe(org.modelo).abertura, max_perguntas: modeloDe(org.modelo).maxPerguntas || 12, recortes, sessao: await estado(sessao) });
+  return Response.json({ organizacao: org.nome, abertura: modeloDe(org.modelo).abertura, max_perguntas: modeloDe(org.modelo).maxPerguntas || 12, uso: org.uso || modeloDe(org.modelo).uso, recortes, sessao: await estado(sessao) });
 }

@@ -1,6 +1,6 @@
 // Passo 3: a pessoa responde; a IA processa e escolhe a próxima pergunta.
 // Só a versão com nomes trocados por papéis é gravada.
-import { db, hoje } from "@/lib/db";
+import { db } from "@/lib/db";
 import { processarResposta, MAX_PERGUNTAS, modeloDe } from "@/lib/entrevista";
 import { chaveDoPedido, buscarSessao, erro } from "@/lib/sessao";
 
@@ -50,10 +50,7 @@ export async function POST(req) {
     p_organizacao_id: sessao.organizacao_id, p_entrada: r.uso.entrada, p_saida: r.uso.saida,
   });
 
-  if (ultima) {
-    await db().from("sessoes").update({ estado: "concluida", dia_conclusao: hoje() }).eq("id", sessao.id);
-    return Response.json({ concluida: true });
-  }
+  if (ultima) return Response.json({ revisar: true });
 
   const feitas = turnos.length;
   const fechar = d.pronta_para_fechar || !d.proxima_pergunta || feitas >= (modelo.maxPerguntas || MAX_PERGUNTAS) - 1;

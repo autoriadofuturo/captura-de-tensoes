@@ -8,7 +8,7 @@ async function chamar(corpo) {
   return d;
 }
 
-const VAZIO = { nome: "", modelo: "escuta_previa", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
+const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
 
 export default function Escutas() {
   const [senha, setSenha] = useState("");
@@ -17,6 +17,7 @@ export default function Escutas() {
   const [modelos, setModelos] = useState([]);
   const [f, setF] = useState(VAZIO);
   const [criada, setCriada] = useState("");
+  const [editando, setEditando] = useState(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const base = typeof window !== "undefined" ? window.location.origin : "";
@@ -54,7 +55,25 @@ export default function Escutas() {
               ? <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "fechada" })).escutas))}>Fechar</button>
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
+            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", contexto: e.contexto || "" })}>Editar</button>
           </div>
+          {editando?.link === e.link && (
+            <div style={{ marginTop: 12 }}>
+              <p><b>Para que as respostas serão usadas</b></p>
+              <p className="suave">Aparece para quem responde, no fim da conversa.</p>
+              <textarea value={editando.uso} onChange={(x) => setEditando({ ...editando, uso: x.target.value })} />
+              {e.modelo === "debriefing" && (<>
+                <p style={{ marginTop: 12 }}><b>O que foi vivido</b></p>
+                <textarea value={editando.contexto} onChange={(x) => setEditando({ ...editando, contexto: x.target.value })} />
+              </>)}
+              <p style={{ marginTop: 12 }}><b>Prazo</b></p>
+              <input type="date" value={editando.prazo} onChange={(x) => setEditando({ ...editando, prazo: x.target.value })} />
+              <div className="linha">
+                <button disabled={ocupado} onClick={() => acao(async () => { setEscutas((await chamar({ senha, acao: "editar", ...editando })).escutas); setEditando(null); })}>Salvar</button>
+                <button className="secundario" onClick={() => setEditando(null)}>Cancelar</button>
+              </div>
+            </div>
+          )}
         </div>
       ))}
 
@@ -69,6 +88,9 @@ export default function Escutas() {
           <p className="suave">Um parágrafo, sem nomes. A IA usa só para perguntar sobre momentos concretos.</p>
           <textarea {...campo("contexto")} />
         </>)}
+        <p style={{ marginTop: 12 }}><b>Para que as respostas serão usadas</b></p>
+        <p className="suave">Aparece para quem responde, no fim da conversa. Seja específico. Ex.: "As respostas, reunidas em temas, serão usadas para preparar o encontro de iniciativas estratégicas."</p>
+        <textarea placeholder={modelos.find((m) => m.chave === f.modelo)?.uso || ""} {...campo("uso")} />
         <p style={{ marginTop: 12 }}><b>Prazo para responder</b></p>
         <input type="date" {...campo("prazo")} />
         <p style={{ marginTop: 12 }}><b>Domínio dos e-mails</b></p>
