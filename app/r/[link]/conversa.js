@@ -8,49 +8,81 @@ async function chamar(caminho, corpo) {
   return d;
 }
 
-function Microfone({ texto, setTexto }) {
+const LIMITE_SEGUNDOS = 180;
+
+function Microfone({ setTexto, desativado }) {
   const [suportado, setSuportado] = useState(false);
-  const [ouvindo, setOuvindo] = useState(false);
+  const [estado, setEstado] = useState("parado"); // parado | gravando | transcrevendo
+  const [segundos, setSegundos] = useState(0);
   const [aviso, setAviso] = useState("");
-  const rec = useRef(null);
-  const base = useRef("");
-  const textoAtual = useRef(texto);
-  textoAtual.current = texto;
+  const gravador = useRef(null);
+  const pedacos = useRef([]);
+  const inicio = useRef(0);
+  const relogio = useRef(null);
+
   useEffect(() => {
-    const R = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
-    if (!R) return;
-    const r = new R();
-    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-    r.lang = "pt-BR";
-    r.continuous = !ios; // no iPhone, a escuta contínua falha; cada toque grava uma fala
-    r.interimResults = true;
-    r.onresult = (e) => {
-      let falado = "";
-      for (let i = 0; i < e.results.length; i++) falado += e.results[i][0].transcript;
-      setTexto((base.current ? base.current + " " : "") + falado.trim());
-    };
-    r.onend = () => setOuvindo(false);
-    r.onerror = (e) => {
-      setOuvindo(false);
-      if (e.error === "not-allowed") setAviso("Permita o uso do microfone nas configurações do navegador.");
-      else if (e.error === "service-not-allowed") setAviso("No iPhone, ative o Ditado em Ajustes > Geral > Teclado.");
-      else if (e.error !== "no-speech" && e.error !== "aborted") setAviso("O microfone não funcionou agora. Você pode escrever.");
-    };
-    rec.current = r;
-    setSuportado(true);
-  }, [setTexto]);
+    setSuportado(typeof window !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined");
+    return () => clearInterval(relogio.current);
+  }, []);
+
+  async function enviar(blob, duracao) {
+    setEstado("transcrevendo");
+    try {
+      const form = new FormData();
+      form.append("audio", blob, "fala");
+      form.append("segundos", String(duracao));
+      const r = await fetch("/api/transcrever", { method: "POST", body: form });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.erro || "Não consegui entender o áudio.");
+      if (d.texto) setTexto((v) => (v.trim() ? v.trim() + " " : "") + d.texto);
+    } catch (e) {
+      setAviso(e.message);
+    } finally {
+      setEstado("parado");
+    }
+  }
+
+  async function comecar() {
+    setAviso("");
+    try {
+      const fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const tipo = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
+      const g = new MediaRecorder(fluxo, tipo ? { mimeType: tipo } : undefined);
+      pedacos.current = [];
+      g.ondataavailable = (e) => e.data.size && pedacos.current.push(e.data);
+      g.onstop = () => {
+        fluxo.getTracks().forEach((t) => t.stop());
+        clearInterval(relogio.current);
+        const duracao = Math.round((Date.now() - inicio.current) / 1000);
+        const blob = new Blob(pedacos.current, { type: g.mimeType || tipo || "audio/webm" });
+        if (blob.size) enviar(blob, duracao); else setEstado("parado");
+      };
+      gravador.current = g;
+      inicio.current = Date.now();
+      setSegundos(0);
+      relogio.current = setInterval(() => {
+        const s = Math.round((Date.now() - inicio.current) / 1000);
+        setSegundos(s);
+        if (s >= LIMITE_SEGUNDOS && g.state === "recording") g.stop();
+      }, 500);
+      g.start();
+      setEstado("gravando");
+    } catch {
+      setAviso("Permita o uso do microfone quando o navegador perguntar. Se você negou antes, libere nas configurações do navegador.");
+    }
+  }
+
   if (!suportado) return null;
+  const mmss = `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
   return (
     <>
-      <button type="button" className={`mic ${ouvindo ? "ouvindo" : ""}`} aria-label={ouvindo ? "Parar de ouvir" : "Falar"}
-        onClick={() => {
-          setAviso("");
-          if (ouvindo) { rec.current.stop(); return; }
-          base.current = textoAtual.current.trim();
-          try { rec.current.start(); setOuvindo(true); } catch { setAviso("Toque de novo para falar."); }
-        }}>
-        {ouvindo ? "■ Parar" : "🎤 Falar"}
-      </button>
+      {estado === "gravando" ? (
+        <button type="button" className="mic ouvindo" onClick={() => gravador.current?.stop()}>■ Parar {mmss}</button>
+      ) : (
+        <button type="button" className="mic" disabled={desativado || estado === "transcrevendo"} onClick={comecar}>
+          {estado === "transcrevendo" ? "Transcrevendo…" : "🎤 Falar"}
+        </button>
+      )}
       {aviso && <p className="erro" style={{ width: "100%" }}>{aviso}</p>}
     </>
   );
@@ -188,9 +220,9 @@ export default function Conversa({ link }) {
       {ocupado && <p className="pergunta suave">Lendo a sua resposta…</p>}
       {aberta ? (
         <div className="rodape"><div className="dentro">
-          <textarea placeholder="Escreva aqui, ou toque no microfone e fale." value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <textarea placeholder="Escreva aqui, ou toque em Falar. A fala vira texto e o áudio não é guardado." value={texto} onChange={(e) => setTexto(e.target.value)} />
           <div className="linha">
-            <Microfone texto={texto} setTexto={setTexto} />
+            <Microfone setTexto={setTexto} desativado={ocupado} />
             <button style={{ flex: 1 }} disabled={ocupado || !texto.trim()} onClick={() => acao(async () => {
               const d = await chamar("/api/responder", { resposta: texto });
               setTexto("");
