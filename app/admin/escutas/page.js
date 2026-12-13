@@ -11,6 +11,22 @@ async function chamar(corpo) {
 
 const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
 
+// Painel de participação: só totais, nunca quem respondeu.
+function Painel({ e }) {
+  const total = e.pessoas || 0;
+  const andamento = Math.max(0, e.iniciadas - e.concluidas);
+  const pct = total ? Math.min(100, Math.round((e.concluidas / total) * 100)) : 0;
+  const faltam = Math.max(0, total - e.iniciadas);
+  return (
+    <div className="painel">
+      <p className="painel-titulo">Participação</p>
+      <p className="painel-numero"><b>{e.concluidas}</b> de {total || "?"} concluíram</p>
+      <div className="barra"><div style={{ width: pct + "%" }} /></div>
+      <p className="suave">{andamento} em andamento · {faltam} ainda não começaram</p>
+    </div>
+  );
+}
+
 function Escutas() {
   const senha = undefined;
   const [dentro, setDentro] = useState(false);
@@ -35,10 +51,12 @@ function Escutas() {
   return (
     <main>
       <h1>Escutas</h1>
+      <div className="linha" style={{ marginTop: 0 }}><button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ acao: "listar" })).escutas))}>Atualizar números</button></div>
       {escutas.map((e) => (
         <div className="cartao" key={e.link}>
-          <p><b>{e.nome}</b> · {e.modelo_nome} · {e.estado}</p>
-          <p className="suave">Prazo {e.prazo.split("-").reverse().join("/")} · {e.iniciadas} iniciadas · {e.concluidas} concluídas</p>
+          <p><b>{e.nome}</b> · {e.modelo_nome}</p>
+          <p className="suave">Prazo {e.prazo.split("-").reverse().join("/")} · {e.estado === "aberta" ? "aberta para respostas" : "fechada para respostas"}</p>
+          <Painel e={e} />
           <p style={{ wordBreak: "break-all" }}>{base}/r/{e.link}</p>
           <div className="linha">
             <button className="secundario" onClick={() => navigator.clipboard?.writeText(`${base}/r/${e.link}`)}>Copiar link</button>

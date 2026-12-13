@@ -67,3 +67,14 @@ button { font-weight: 600; }
   .deck-slide { transform: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.admin-nav { max-width: 640px; margin: 0 auto; padding: 10px 16px 0; display: flex; justify-content: space-between; align-items: center; }
+.admin-nav a { color: var(--noite); font-weight: 600; text-decoration: none; }
+.admin-nav button { padding: 6px 14px; }
+.painel { margin: 12px 0 4px; padding: 14px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; }
+.painel-titulo { font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #53616D; margin: 0; }
+.painel-numero { font-family: var(--serif); font-size: 22px; margin: 6px 0 8px; }
+.painel-numero b { font-size: 30px; }
+.barra { height: 10px; background: #E6EAED; border-radius: 6px; overflow: hidden; }
+.barra div { height: 100%; background: var(--ouro); }
+@media print { .admin-nav { display: none !important; } }

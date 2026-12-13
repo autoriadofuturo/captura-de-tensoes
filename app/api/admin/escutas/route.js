@@ -14,9 +14,10 @@ function novoLink() {
 async function listar() {
   const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto,relatorio_abertura,relatorio_fechamento").neq("estado", "apagada").order("prazo", { ascending: false });
   const { data: sessoes } = await db().from("sessoes").select("organizacao_id,estado");
+  const { data: recortes } = await db().from("recortes").select("organizacao_id,pessoas");
   return (orgs || []).map((o) => {
     const s = (sessoes || []).filter((x) => x.organizacao_id === o.id);
-    return { ...o, modelo_nome: MODELOS[o.modelo]?.nome || o.modelo, iniciadas: s.length, concluidas: s.filter((x) => x.estado === "concluida").length };
+    return { ...o, modelo_nome: MODELOS[o.modelo]?.nome || o.modelo, pessoas: (recortes || []).filter((r) => r.organizacao_id === o.id).reduce((t, r) => t + (r.pessoas || 0), 0), iniciadas: s.length, concluidas: s.filter((x) => x.estado === "concluida").length };
   });
 }
 

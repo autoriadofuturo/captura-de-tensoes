@@ -12,7 +12,13 @@ export default function Entrada({ children }) {
   useEffect(() => { fetch("/api/admin/entrar").then((r) => r.json()).then(setEstado).catch(() => setEstado({ logado: false })); }, []);
 
   if (!estado) return <main><p className="suave">Carregando…</p></main>;
-  if (estado.logado) return children;
+  if (estado.logado) return (<>
+    <nav className="admin-nav">
+      <a href="/admin/escutas">← Escutas</a>
+      <button className="secundario" onClick={async () => { await fetch("/api/admin/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sair: true }) }); window.location.href = "/admin/escutas"; }}>Sair</button>
+    </nav>
+    {children}
+  </>);
 
   async function entrar() {
     setErro(""); setOcupado(true);
