@@ -12,7 +12,7 @@ function novoLink() {
 }
 
 async function listar() {
-  const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto").neq("estado", "apagada").order("prazo", { ascending: false });
+  const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto,relatorio_abertura,relatorio_fechamento").neq("estado", "apagada").order("prazo", { ascending: false });
   const { data: sessoes } = await db().from("sessoes").select("organizacao_id,estado");
   return (orgs || []).map((o) => {
     const s = (sessoes || []).filter((x) => x.organizacao_id === o.id);
@@ -39,6 +39,8 @@ export async function POST(req) {
     if (!uso) return erro("Diga para que as respostas serão usadas.");
     await db().from("organizacoes").update({
       prazo, uso: uso.slice(0, 600), contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
+      relatorio_abertura: String(c.relatorio_abertura || "").trim().slice(0, 2000) || null,
+      relatorio_fechamento: String(c.relatorio_fechamento || "").trim().slice(0, 2000) || null,
     }).eq("link", String(c.link || ""));
     return Response.json({ escutas: await listar() });
   }
@@ -68,6 +70,8 @@ export async function POST(req) {
       nome, link: novoLink(), prazo, modelo: c.modelo, estado: "aberta",
       contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
       uso: uso.slice(0, 600),
+      relatorio_abertura: String(c.relatorio_abertura || "").trim().slice(0, 2000) || null,
+      relatorio_fechamento: String(c.relatorio_fechamento || "").trim().slice(0, 2000) || null,
       contratante_nome: String(c.contratante_nome || "").trim() || null,
       contratante_email: String(c.contratante_email || "").trim().toLowerCase() || null,
     }).select("id,link").single();

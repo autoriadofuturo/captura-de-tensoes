@@ -34,9 +34,11 @@ function Consolidado() {
         secoes.push(s);
         setTexto(secoes.join("\n\n"));
       }
-      setAndamento("Escrevendo a visão geral…");
-      const vg = (await chamar({ senha, link: l, passo: "visao_geral", secoes: secoes.join("\n\n") })).secao;
-      setTexto([vg, ...secoes].join("\n\n"));
+      setAndamento("Escrevendo o fechamento…");
+      const fim = (await chamar({ senha, link: l, passo: "fechamento", secoes: secoes.join("\n\n") })).secao;
+      setAndamento("Escrevendo a abertura…");
+      const vg = (await chamar({ senha, link: l, passo: "visao_geral", secoes: [...secoes, fim].join("\n\n") })).secao;
+      setTexto([vg, ...secoes, fim].filter(Boolean).join("\n\n"));
       setAndamento("");
     } catch (e) {
       setErro(e.message); setAndamento("");

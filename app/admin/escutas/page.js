@@ -9,7 +9,7 @@ async function chamar(corpo) {
   return d;
 }
 
-const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
+const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
 
 function Escutas() {
   const senha = undefined;
@@ -46,7 +46,7 @@ function Escutas() {
               ? <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "fechada" })).escutas))}>Fechar</button>
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
-            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", contexto: e.contexto || "" })}>Editar</button>
+            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
           </div>
           {editando?.link === e.link && (
             <div style={{ marginTop: 12 }}>
@@ -57,6 +57,11 @@ function Escutas() {
                 <p style={{ marginTop: 12 }}><b>O que foi vivido</b></p>
                 <textarea value={editando.contexto} onChange={(x) => setEditando({ ...editando, contexto: x.target.value })} />
               </>)}
+              <p style={{ marginTop: 12 }}><b>O relatório deve abrir mostrando</b></p>
+              <p className="suave">O que você precisa enxergar primeiro, pensando no próximo encontro.</p>
+              <textarea value={editando.relatorio_abertura} onChange={(x) => setEditando({ ...editando, relatorio_abertura: x.target.value })} />
+              <p style={{ marginTop: 12 }}><b>O relatório deve fechar mostrando</b></p>
+              <textarea value={editando.relatorio_fechamento} onChange={(x) => setEditando({ ...editando, relatorio_fechamento: x.target.value })} />
               <p style={{ marginTop: 12 }}><b>Prazo</b></p>
               <input type="date" value={editando.prazo} onChange={(x) => setEditando({ ...editando, prazo: x.target.value })} />
               <div className="linha">
@@ -82,6 +87,12 @@ function Escutas() {
         <p style={{ marginTop: 12 }}><b>Para que as respostas serão usadas</b></p>
         <p className="suave">Aparece para quem responde, no fim da conversa. Seja específico. Ex.: "As respostas, reunidas em temas, serão usadas para preparar o encontro de iniciativas estratégicas."</p>
         <textarea placeholder={modelos.find((m) => m.chave === f.modelo)?.uso || ""} {...campo("uso")} />
+        <p style={{ marginTop: 12 }}><b>O relatório deve abrir mostrando</b></p>
+        <p className="suave">O que você precisa enxergar primeiro, pensando no próximo encontro. Ex.: onde o grupo está em relação às iniciativas estratégicas.</p>
+        <textarea {...campo("relatorio_abertura")} />
+        <p style={{ marginTop: 12 }}><b>O relatório deve fechar mostrando</b></p>
+        <p className="suave">Ex.: o que travou a conversa, onde o grupo gastou tempo, onde estão as tensões.</p>
+        <textarea {...campo("relatorio_fechamento")} />
         <p style={{ marginTop: 12 }}><b>Prazo para responder</b></p>
         <input type="date" {...campo("prazo")} />
         <p style={{ marginTop: 12 }}><b>Domínio dos e-mails</b></p>

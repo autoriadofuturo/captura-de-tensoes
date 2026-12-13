@@ -26,7 +26,7 @@ Anonimato: nunca acrescente papel, área ou detalhe que identifique quem disse.
 Formato: Markdown simples.`;
 
 async function carregar(link) {
-  const { data: org } = await db().from("organizacoes").select("id,nome,modelo,contexto,uso").eq("link", link).maybeSingle();
+  const { data: org } = await db().from("organizacoes").select("id,nome,modelo,contexto,uso,relatorio_abertura,relatorio_fechamento").eq("link", link).maybeSingle();
   if (!org) return null;
   const { data: sessoes } = await db().from("sessoes").select("id,estado").eq("organizacao_id", org.id);
   const ids = (sessoes || []).map((s) => s.id);
@@ -149,12 +149,27 @@ export async function POST(req) {
       );
       return Response.json({ organizacao: org.nome, deck: JSON.parse(r.texto) });
     }
+    if (corpo.passo === "fechamento") {
+      if (!org.relatorio_fechamento) return Response.json({ secao: "" });
+      const secoes = String(corpo.secoes || "").slice(0, 60000);
+      const r = await pedir(
+        REGRAS,
+        `Escuta "${modelo.nome}" com ${pessoas} pessoas.${contexto}\nAbaixo, as seções já consolidadas:\n\n${secoes}\n\n` +
+          `Escreva a seção final do consolidado: comece com "## Para fechar o quadro". O facilitador pediu que o fim do relatório mostre:\n${org.relatorio_fechamento}\n` +
+          `Em até 400 palavras, responda a esse pedido de forma concreta, com quantas pessoas sustentam cada ponto e de qual tema vem. Se algo pedido não apareceu nas respostas, diga isso. Não traga trechos novos.`,
+        3000
+      );
+      return Response.json({ secao: r.texto });
+    }
     if (corpo.passo === "visao_geral") {
       const secoes = String(corpo.secoes || "").slice(0, 40000);
       const r = await pedir(
         REGRAS,
         `Escuta "${modelo.nome}" com ${pessoas} pessoas.${contexto}\nAbaixo, as seções já consolidadas por tema:\n\n${secoes}\n\n` +
-          `Escreva a abertura do consolidado: comece com "## Visão geral". Em até 300 palavras: os 3 a 5 achados principais que atravessam os temas, cada um concreto, com quantas pessoas o sustentam e de qual tema vem (ex.: "ver Deliberação"); as tensões entre eles, ditas de forma concreta; e 3 perguntas que valem levar para a reunião. Não repita as seções e não traga trechos novos.`,
+          (org.relatorio_abertura
+            ? `Escreva a abertura do consolidado: comece com "## O que importa para o próximo encontro". O facilitador pediu que a abertura mostre:\n${org.relatorio_abertura}\n` +
+              `Em até 400 palavras, organize os padrões que respondem a esse pedido, cada um concreto, com quantas pessoas o sustentam e de qual tema vem (ex.: "ver Deliberação"). Termine com 3 perguntas que valem levar para o encontro. Não repita as seções e não traga trechos novos.`
+            : `Escreva a abertura do consolidado: comece com "## Visão geral". Em até 300 palavras: os 3 a 5 achados principais que atravessam os temas, cada um concreto, com quantas pessoas o sustentam e de qual tema vem (ex.: "ver Deliberação"); as tensões entre eles, ditas de forma concreta; e 3 perguntas que valem levar para a reunião. Não repita as seções e não traga trechos novos.`),
         2000
       );
       return Response.json({ secao: r.texto });
