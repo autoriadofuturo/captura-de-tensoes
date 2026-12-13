@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Entrada from "../entrada";
 
 async function chamar(corpo) {
   const r = await fetch("/api/admin/escutas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
@@ -10,8 +11,8 @@ async function chamar(corpo) {
 
 const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
 
-export default function Escutas() {
-  const [senha, setSenha] = useState("");
+function Escutas() {
+  const senha = undefined;
   const [dentro, setDentro] = useState(false);
   const [escutas, setEscutas] = useState([]);
   const [modelos, setModelos] = useState([]);
@@ -28,18 +29,8 @@ export default function Escutas() {
   }
   const campo = (k) => ({ value: f[k], onChange: (e) => setF({ ...f, [k]: e.target.value }) });
 
-  if (!dentro) return (
-    <main>
-      <h1>Escutas</h1>
-      <div className="cartao">
-        <input type="password" placeholder="Senha de administração" value={senha} onChange={(e) => setSenha(e.target.value)} />
-        <div className="linha"><button disabled={ocupado || !senha} onClick={() => acao(async () => {
-          const d = await chamar({ senha, acao: "listar" }); setEscutas(d.escutas); setModelos(d.modelos); setDentro(true);
-        })}>Entrar</button></div>
-        {erro && <p className="erro">{erro}</p>}
-      </div>
-    </main>
-  );
+  useEffect(() => { acao(async () => { const d = await chamar({ acao: "listar" }); setEscutas(d.escutas); setModelos(d.modelos); setDentro(true); }); }, []);
+  if (!dentro) return <main><p className="suave">{erro || "Carregando…"}</p></main>;
 
   return (
     <main>
@@ -113,4 +104,8 @@ export default function Escutas() {
       </div>
     </main>
   );
+}
+
+export default function Pagina() {
+  return <Entrada><Escutas /></Entrada>;
 }

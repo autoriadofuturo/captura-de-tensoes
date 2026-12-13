@@ -3,7 +3,7 @@
 // relatos graves aparecem só como contagem.
 import { db } from "@/lib/db";
 import { ia, modeloDe } from "@/lib/entrevista";
-import { senhaAdminOk } from "@/lib/admin";
+import { adminLogado } from "@/lib/admin";
 import { erro } from "@/lib/sessao";
 
 export const maxDuration = 60;
@@ -61,7 +61,7 @@ async function pedir(system, conteudo, maxTokens) {
 // POST { senha, link, passo }  passo: "resumo" | <território> | "visao_geral" (com secoes)
 export async function POST(req) {
   const corpo = await req.json().catch(() => ({}));
-  if (!(await senhaAdminOk(corpo.senha))) return erro("Senha incorreta.", 401);
+  if (!(await adminLogado())) return erro("Entre de novo na área do facilitador.", 401);
   const dados = await carregar(String(corpo.link || ""));
   if (!dados) return erro("Escuta não encontrada.", 404);
   const { org, modelo, pessoas, concluidas, respostas } = dados;

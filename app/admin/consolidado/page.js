@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Entrada from "../entrada";
 
 async function chamar(corpo) {
   const r = await fetch("/api/consolidar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
@@ -8,8 +9,8 @@ async function chamar(corpo) {
   return d;
 }
 
-export default function Consolidado() {
-  const [senha, setSenha] = useState("");
+function Consolidado() {
+  const senha = undefined;
   const [link, setLink] = useState("");
   const [resumo, setResumo] = useState(null);
   const [texto, setTexto] = useState("");
@@ -55,10 +56,8 @@ export default function Consolidado() {
       <div className="cartao">
         <p className="suave">Só para o facilitador. O consolidado abre a partir de 5 pessoas com respostas.</p>
         <input placeholder="Link da escuta (ou o código final do link)" value={link} onChange={(e) => setLink(e.target.value)} />
-        <div style={{ height: 8 }} />
-        <input type="password" placeholder="Senha de administração" value={senha} onChange={(e) => setSenha(e.target.value)} />
         <div className="linha">
-          <button disabled={!!andamento || !senha || !link} onClick={gerar}>Gerar consolidado</button>
+          <button disabled={!!andamento || !link} onClick={gerar}>Gerar consolidado</button>
           {texto && !andamento && <button className="secundario" onClick={baixar}>Baixar arquivo</button>}
         </div>
         {andamento && <p className="suave" style={{ marginTop: 10 }}>{andamento}</p>}
@@ -74,4 +73,8 @@ export default function Consolidado() {
       {texto && <div className="cartao" style={{ whiteSpace: "pre-wrap" }}>{texto}</div>}
     </main>
   );
+}
+
+export default function Pagina() {
+  return <Entrada><Consolidado /></Entrada>;
 }

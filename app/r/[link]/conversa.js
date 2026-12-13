@@ -11,11 +11,13 @@ async function chamar(caminho, corpo) {
 const LIMITE_SEGUNDOS = 180;
 const SILENCIO_SEGUNDOS = 12; // desliga sozinho depois de tanto tempo sem voz
 
-function Microfone({ setTexto, desativado }) {
+const IconeMic = () => (<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>);
+const IconeEnviar = () => (<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>);
+
+function Microfone({ setTexto, desativado, setAviso }) {
   const [suportado, setSuportado] = useState(false);
   const [estado, setEstado] = useState("parado"); // parado | gravando | transcrevendo
   const [segundos, setSegundos] = useState(0);
-  const [aviso, setAviso] = useState("");
   const gravador = useRef(null);
   const pedacos = useRef([]);
   const inicio = useRef(0);
@@ -61,7 +63,7 @@ function Microfone({ setTexto, desativado }) {
         audioCtx?.close().catch(() => {});
         document.removeEventListener("visibilitychange", aoSair);
         if (motivo.current === "silencio") {
-          setAviso("O microfone desligou porque ficou em silêncio. Toque em Falar para continuar.");
+          setAviso("O microfone desligou porque ficou em silêncio. Toque no microfone para continuar.");
           // Se não houve voz nenhuma, não envia nada (não gasta transcrição).
           if (duracao <= SILENCIO_SEGUNDOS + 1) { setEstado("parado"); return; }
         }
@@ -108,19 +110,15 @@ function Microfone({ setTexto, desativado }) {
 
   if (!suportado) return null;
   const mmss = `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
-  return (
-    <>
-      {estado === "gravando" ? (
-        <button type="button" className="mic ouvindo" onClick={() => gravador.current?.stop()}>■ Parar {mmss}</button>
-      ) : (
-        <button type="button" className="mic" disabled={desativado || estado === "transcrevendo"} onClick={comecar}>
-          {estado === "transcrevendo" ? "Transcrevendo…" : "🎤 Falar"}
-        </button>
-      )}
-      {aviso && <p className="erro" style={{ width: "100%" }}>{aviso}</p>}
-    </>
+  return estado === "gravando" ? (
+    <button type="button" className="mic ouvindo" onClick={() => gravador.current?.stop()} aria-label="Parar gravação">■ {mmss}</button>
+  ) : (
+    <button type="button" className="mic" disabled={desativado || estado === "transcrevendo"} onClick={comecar} aria-label="Falar em vez de escrever">
+      {estado === "transcrevendo" ? <span className="mini">Transcrevendo…</span> : <IconeMic />}
+    </button>
   );
 }
+
 
 export default function Conversa({ link }) {
   const [fase, setFase] = useState("carregando");
@@ -131,6 +129,7 @@ export default function Conversa({ link }) {
   const [editando, setEditando] = useState(0);
   const [textoEdicao, setTextoEdicao] = useState("");
   const [aviso, setAviso] = useState("");
+  const [avisoMic, setAvisoMic] = useState("");
   const caixa = useRef(null);
   const [recortes, setRecortes] = useState([]);
   const [turnos, setTurnos] = useState([]);
@@ -344,18 +343,22 @@ export default function Conversa({ link }) {
         </div>
       )}
       {aberta ? (
-        <div className="rodape"><div className="dentro">
-          <textarea ref={caixa} placeholder="Escreva aqui, ou toque em Falar. A fala vira texto e o áudio não é guardado." value={texto} onChange={(e) => setTexto(e.target.value)} />
-          <div className="linha">
-            <Microfone setTexto={setTexto} desativado={ocupado} />
-            <button style={{ flex: 1 }} disabled={ocupado || !texto.trim()} onClick={() => acao(async () => {
-              const d = await chamar("/api/responder", { resposta: texto });
-              setTexto("");
-              aplicar(await chamar("/api/sessao", { link }));
-            })}>Enviar</button>
+        <div className="rodape">
+          <div className="compositor">
+            <textarea ref={caixa} placeholder="Escreva aqui, ou toque no microfone. A fala vira texto e o áudio não é guardado." value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <div className="barra">
+              <Microfone setTexto={setTexto} desativado={ocupado} setAviso={setAvisoMic} />
+              <button className="enviar" aria-label="Enviar resposta" disabled={ocupado || !texto.trim()} onClick={() => acao(async () => {
+                setAvisoMic("");
+                await chamar("/api/responder", { resposta: texto });
+                setTexto("");
+                aplicar(await chamar("/api/sessao", { link }));
+              })}><IconeEnviar /></button>
+            </div>
           </div>
+          {avisoMic && <p className="erro">{avisoMic}</p>}
           {erro && <p className="erro">{erro}</p>}
-        </div></div>
+        </div>
       ) : null}
       <div ref={fim} />
     </main>

@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { db, hoje } from "@/lib/db";
 import { MODELOS } from "@/lib/modelos";
-import { senhaAdminOk } from "@/lib/admin";
+import { adminLogado } from "@/lib/admin";
 import { erro } from "@/lib/sessao";
 
 const MINIMO_GRUPO = 5;
@@ -22,7 +22,7 @@ async function listar() {
 
 export async function POST(req) {
   const c = await req.json().catch(() => ({}));
-  if (!(await senhaAdminOk(c.senha))) return erro("Senha incorreta.", 401);
+  if (!(await adminLogado())) return erro("Entre de novo na área do facilitador.", 401);
 
   if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome, uso: m.uso })) });
 
