@@ -34,9 +34,9 @@ function Nova() {
         <input placeholder="Nome que as pessoas vão ver" {...campo("nome")} />
         <p style={{ marginTop: 12 }}><b>Modelo</b></p>
         <select {...campo("modelo")}>{modelos.map((m) => <option key={m.chave} value={m.chave}>{m.nome}</option>)}</select>
-        {f.modelo === "debriefing" && (<>
-          <p style={{ marginTop: 12 }}><b>O que foi vivido</b></p>
-          <p className="suave">Um parágrafo, sem nomes. A IA usa só para perguntar sobre momentos concretos.</p>
+        {modelos.find((m) => m.chave === f.modelo)?.contexto && (<>
+          <p style={{ marginTop: 12 }}><b>{modelos.find((m) => m.chave === f.modelo).contexto.rotulo}</b></p>
+          <p className="suave">{modelos.find((m) => m.chave === f.modelo).contexto.ajuda}</p>
           <textarea {...campo("contexto")} />
         </>)}
         <p style={{ marginTop: 12 }}><b>Para que as respostas serão usadas</b></p>

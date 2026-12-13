@@ -25,7 +25,7 @@ export async function POST(req) {
   const c = await req.json().catch(() => ({}));
   if (!(await adminLogado())) return erro("Entre de novo na área do facilitador.", 401);
 
-  if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome, uso: m.uso })) });
+  if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome, uso: m.uso, contexto: m.contexto || { rotulo: "O que foi vivido", ajuda: "Um parágrafo, sem nomes. A IA usa só para perguntar sobre momentos concretos." } })) });
 
   if (c.acao === "estado") {
     if (!["aberta", "fechada"].includes(c.estado)) return erro("Estado inválido.");

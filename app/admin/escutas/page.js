@@ -75,8 +75,8 @@ function Escutas() {
               <p><b>Para que as respostas serão usadas</b></p>
               <p className="suave">Aparece para quem responde, no fim da conversa.</p>
               <textarea value={editando.uso} onChange={(x) => setEditando({ ...editando, uso: x.target.value })} />
-              {e.modelo === "debriefing" && (<>
-                <p style={{ marginTop: 12 }}><b>O que foi vivido</b></p>
+              {modelos.find((m) => m.chave === e.modelo)?.contexto && (<>
+                <p style={{ marginTop: 12 }}><b>{modelos.find((m) => m.chave === e.modelo).contexto.rotulo}</b></p>
                 <textarea value={editando.contexto} onChange={(x) => setEditando({ ...editando, contexto: x.target.value })} />
               </>)}
               <p style={{ marginTop: 12 }}><b>O relatório deve abrir mostrando</b></p>
