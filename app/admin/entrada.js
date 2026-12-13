@@ -27,10 +27,15 @@ export default function Entrada({ children }) {
     <main>
       <h1>Área do facilitador</h1>
       <div className="cartao">
-        <input type="password" placeholder="Senha de administração" value={senha} onChange={(e) => setSenha(e.target.value)} />
+        <p><b>Senha de administração</b></p>
+        <p className="suave">A senha que você guardou no Google Senhas com o usuário "admin".</p>
+        <input type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
         {estado.segundo_fator && (<>
-          <div style={{ height: 8 }} />
-          <input inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos do app autenticador" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+          <p style={{ marginTop: 16 }}><b>Código do Google Authenticator</b></p>
+          <p className="suave">Abra o app no celular e digite os 6 números da linha "Autoria do Futuro". Eles mudam a cada 30 segundos.</p>
+          <input inputMode="numeric" autoComplete="off" name="codigo-autenticador" maxLength={6} placeholder="000000"
+            style={{ letterSpacing: 6, fontSize: 22, maxWidth: 200 }}
+            value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} />
         </>)}
         <div className="linha"><button disabled={ocupado || !senha || (estado.segundo_fator && codigo.length < 6)} onClick={entrar}>Entrar</button></div>
         {erro && <p className="erro">{erro}</p>}
