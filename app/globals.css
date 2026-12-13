@@ -68,13 +68,20 @@ button { font-weight: 600; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-.admin-nav { max-width: 640px; margin: 0 auto; padding: 10px 16px 0; display: flex; justify-content: space-between; align-items: center; }
-.admin-nav a { color: var(--noite); font-weight: 600; text-decoration: none; }
-.admin-nav button { padding: 6px 14px; }
+.admin-nav { max-width: 640px; margin: 0 auto; padding: 10px 16px 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--linha); }
+.admin-menu { display: flex; gap: 22px; }
+.admin-menu a { color: var(--suave); font-weight: 600; text-decoration: none; padding: 8px 0 10px; border-bottom: 3px solid transparent; }
+.admin-menu a.ativo { color: var(--noite); border-bottom-color: var(--ouro); }
+.admin-nav button { padding: 6px 14px; margin-bottom: 6px; }
 .painel { margin: 12px 0 4px; padding: 14px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; }
 .painel-titulo { font-size: 12px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #53616D; margin: 0; }
-.painel-numero { font-family: var(--serif); font-size: 22px; margin: 6px 0 8px; }
+.painel-numero { font-family: var(--serif); font-size: 18px; margin: 6px 0 10px; color: var(--noite); }
 .painel-numero b { font-size: 30px; }
-.barra { height: 10px; background: #E6EAED; border-radius: 6px; overflow: hidden; }
-.barra div { height: 100%; background: var(--ouro); }
+.progresso { height: 14px; background: #E6EAED; border-radius: 7px; overflow: hidden; display: flex; align-items: stretch; justify-content: flex-start; }
+.b-conc { background: var(--noite); }
+.b-and { background: var(--ouro); }
+.b-falta { background: #E6EAED; }
+.legenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 14px; color: var(--texto); }
+.legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.legenda .b-falta { border: 1px solid #C5CDD3; }
 @media print { .admin-nav { display: none !important; } }

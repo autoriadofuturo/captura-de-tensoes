@@ -9,20 +9,27 @@ async function chamar(corpo) {
   return d;
 }
 
-const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
 
 // Painel de participação: só totais, nunca quem respondeu.
 function Painel({ e }) {
-  const total = e.pessoas || 0;
-  const andamento = Math.max(0, e.iniciadas - e.concluidas);
-  const pct = total ? Math.min(100, Math.round((e.concluidas / total) * 100)) : 0;
+  const total = Math.max(e.pessoas || 0, e.iniciadas);
+  const conc = e.concluidas;
+  const andamento = Math.max(0, e.iniciadas - conc);
   const faltam = Math.max(0, total - e.iniciadas);
+  const pc = (n) => (total ? (n / total) * 100 : 0);
   return (
     <div className="painel">
       <p className="painel-titulo">Participação</p>
-      <p className="painel-numero"><b>{e.concluidas}</b> de {total || "?"} concluíram</p>
-      <div className="barra"><div style={{ width: pct + "%" }} /></div>
-      <p className="suave">{andamento} em andamento · {faltam} ainda não começaram</p>
+      <p className="painel-numero"><b>{Math.round(pc(conc))}%</b> concluíram · {conc} de {total} pessoas</p>
+      <div className="progresso">
+        <div className="b-conc" style={{ width: pc(conc) + "%" }} />
+        <div className="b-and" style={{ width: pc(andamento) + "%" }} />
+      </div>
+      <div className="legenda">
+        <span><i className="b-conc" />{conc} concluíram</span>
+        <span><i className="b-and" />{andamento} em andamento</span>
+        <span><i className="b-falta" />{faltam} ainda não começaram</span>
+      </div>
     </div>
   );
 }
@@ -32,8 +39,6 @@ function Escutas() {
   const [dentro, setDentro] = useState(false);
   const [escutas, setEscutas] = useState([]);
   const [modelos, setModelos] = useState([]);
-  const [f, setF] = useState(VAZIO);
-  const [criada, setCriada] = useState("");
   const [editando, setEditando] = useState(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -43,7 +48,6 @@ function Escutas() {
     setErro(""); setOcupado(true);
     try { await fn(); } catch (e) { setErro(e.message); } finally { setOcupado(false); }
   }
-  const campo = (k) => ({ value: f[k], onChange: (e) => setF({ ...f, [k]: e.target.value }) });
 
   useEffect(() => { acao(async () => { const d = await chamar({ acao: "listar" }); setEscutas(d.escutas); setModelos(d.modelos); setDentro(true); }); }, []);
   if (!dentro) return <main><p className="suave">{erro || "Carregando…"}</p></main>;
@@ -91,46 +95,7 @@ function Escutas() {
         </div>
       ))}
 
-      <h1 style={{ marginTop: 28 }}>Nova escuta</h1>
-      <div className="cartao">
-        <p><b>Organização</b></p>
-        <input placeholder="Nome que as pessoas vão ver" {...campo("nome")} />
-        <p style={{ marginTop: 12 }}><b>Modelo</b></p>
-        <select {...campo("modelo")}>{modelos.map((m) => <option key={m.chave} value={m.chave}>{m.nome}</option>)}</select>
-        {f.modelo === "debriefing" && (<>
-          <p style={{ marginTop: 12 }}><b>O que foi vivido</b></p>
-          <p className="suave">Um parágrafo, sem nomes. A IA usa só para perguntar sobre momentos concretos.</p>
-          <textarea {...campo("contexto")} />
-        </>)}
-        <p style={{ marginTop: 12 }}><b>Para que as respostas serão usadas</b></p>
-        <p className="suave">Aparece para quem responde, no fim da conversa. Seja específico. Ex.: "As respostas, reunidas em temas, serão usadas para preparar o encontro de iniciativas estratégicas."</p>
-        <textarea placeholder={modelos.find((m) => m.chave === f.modelo)?.uso || ""} {...campo("uso")} />
-        <p style={{ marginTop: 12 }}><b>O relatório deve abrir mostrando</b></p>
-        <p className="suave">O que você precisa enxergar primeiro, pensando no próximo encontro. Ex.: onde o grupo está em relação às iniciativas estratégicas.</p>
-        <textarea {...campo("relatorio_abertura")} />
-        <p style={{ marginTop: 12 }}><b>O relatório deve fechar mostrando</b></p>
-        <p className="suave">Ex.: o que travou a conversa, onde o grupo gastou tempo, onde estão as tensões.</p>
-        <textarea {...campo("relatorio_fechamento")} />
-        <p style={{ marginTop: 12 }}><b>Prazo para responder</b></p>
-        <input type="date" {...campo("prazo")} />
-        <p style={{ marginTop: 12 }}><b>Domínio dos e-mails</b></p>
-        <p className="suave">A parte depois do @. Mais de um? Separe por vírgula. Só quem tem e-mail desses domínios entra.</p>
-        <input placeholder="empresa.com.br" {...campo("dominios")} />
-        <p style={{ marginTop: 12 }}><b>Grupos</b></p>
-        <p className="suave">Deixe vazio para um grupo só e informe o total de pessoas. Para separar, escreva um grupo por linha: nome; número de pessoas. Cada grupo precisa de 5 pessoas ou mais.</p>
-        <input type="number" placeholder="Total de pessoas" {...campo("total")} />
-        <div style={{ height: 8 }} />
-        <textarea placeholder={"Liderança; 6\nTime; 12"} {...campo("grupos")} />
-        <p style={{ marginTop: 12 }}><b>Contratante (opcional)</b></p>
-        <input placeholder="Nome" {...campo("contratante_nome")} />
-        <div style={{ height: 8 }} />
-        <input placeholder="E-mail" {...campo("contratante_email")} />
-        <div className="linha"><button disabled={ocupado} onClick={() => acao(async () => {
-          const d = await chamar({ senha, acao: "criar", ...f }); setEscutas(d.escutas); setCriada(d.link); setF(VAZIO);
-        })}>Criar escuta</button></div>
-        {criada && <p style={{ marginTop: 10 }}>Escuta criada. Link para enviar às pessoas: <b style={{ wordBreak: "break-all" }}>{base}/r/{criada}</b></p>}
-        {erro && <p className="erro">{erro}</p>}
-      </div>
+      {erro && <p className="erro">{erro}</p>}
     </main>
   );
 }

@@ -1,0 +1,76 @@
+"use client";
+import { useEffect, useState } from "react";
+import Entrada from "../../entrada";
+
+async function chamar(corpo) {
+  const r = await fetch("/api/admin/escutas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || "Algo deu errado.");
+  return d;
+}
+
+const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
+
+function Nova() {
+  const [modelos, setModelos] = useState([]);
+  const [f, setF] = useState(VAZIO);
+  const [criada, setCriada] = useState("");
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const base = typeof window !== "undefined" ? window.location.origin : "";
+  async function acao(fn) {
+    setErro(""); setOcupado(true);
+    try { await fn(); } catch (e) { setErro(e.message); } finally { setOcupado(false); }
+  }
+  const campo = (k) => ({ value: f[k], onChange: (e) => setF({ ...f, [k]: e.target.value }) });
+  useEffect(() => { acao(async () => setModelos((await chamar({ acao: "listar" })).modelos)); }, []);
+
+  return (
+    <main>
+      <h1>Nova escuta</h1>
+      {criada && <div className="cartao"><p><b>Escuta criada.</b> Ela começa fechada. Abra em Escutas quando for enviar.</p><p style={{ wordBreak: "break-all" }}>Link para enviar às pessoas: <b>{base}/r/{criada}</b></p><div className="linha"><a href="/admin/escutas"><button>Ver escutas</button></a></div></div>}
+      <div className="cartao">
+        <p><b>Organização</b></p>
+        <input placeholder="Nome que as pessoas vão ver" {...campo("nome")} />
+        <p style={{ marginTop: 12 }}><b>Modelo</b></p>
+        <select {...campo("modelo")}>{modelos.map((m) => <option key={m.chave} value={m.chave}>{m.nome}</option>)}</select>
+        {f.modelo === "debriefing" && (<>
+          <p style={{ marginTop: 12 }}><b>O que foi vivido</b></p>
+          <p className="suave">Um parágrafo, sem nomes. A IA usa só para perguntar sobre momentos concretos.</p>
+          <textarea {...campo("contexto")} />
+        </>)}
+        <p style={{ marginTop: 12 }}><b>Para que as respostas serão usadas</b></p>
+        <p className="suave">Aparece para quem responde, no fim da conversa. Seja específico. Ex.: "As respostas, reunidas em temas, serão usadas para preparar o encontro de iniciativas estratégicas."</p>
+        <textarea placeholder={modelos.find((m) => m.chave === f.modelo)?.uso || ""} {...campo("uso")} />
+        <p style={{ marginTop: 12 }}><b>O relatório deve abrir mostrando</b></p>
+        <p className="suave">O que você precisa enxergar primeiro, pensando no próximo encontro. Ex.: onde o grupo está em relação às iniciativas estratégicas.</p>
+        <textarea {...campo("relatorio_abertura")} />
+        <p style={{ marginTop: 12 }}><b>O relatório deve fechar mostrando</b></p>
+        <p className="suave">Ex.: o que travou a conversa, onde o grupo gastou tempo, onde estão as tensões.</p>
+        <textarea {...campo("relatorio_fechamento")} />
+        <p style={{ marginTop: 12 }}><b>Prazo para responder</b></p>
+        <input type="date" {...campo("prazo")} />
+        <p style={{ marginTop: 12 }}><b>Domínio dos e-mails</b></p>
+        <p className="suave">A parte depois do @. Mais de um? Separe por vírgula. Só quem tem e-mail desses domínios entra.</p>
+        <input placeholder="empresa.com.br" {...campo("dominios")} />
+        <p style={{ marginTop: 12 }}><b>Grupos</b></p>
+        <p className="suave">Deixe vazio para um grupo só e informe o total de pessoas. Para separar, escreva um grupo por linha: nome; número de pessoas. Cada grupo precisa de 5 pessoas ou mais.</p>
+        <input type="number" placeholder="Total de pessoas" {...campo("total")} />
+        <div style={{ height: 8 }} />
+        <textarea placeholder={"Liderança; 6\nTime; 12"} {...campo("grupos")} />
+        <p style={{ marginTop: 12 }}><b>Contratante (opcional)</b></p>
+        <input placeholder="Nome" {...campo("contratante_nome")} />
+        <div style={{ height: 8 }} />
+        <input placeholder="E-mail" {...campo("contratante_email")} />
+        <div className="linha"><button disabled={ocupado} onClick={() => acao(async () => {
+          const d = await chamar({ acao: "criar", ...f }); setCriada(d.link); setF(VAZIO); window.scrollTo(0, 0);
+        })}>Criar escuta</button></div>
+                {erro && <p className="erro">{erro}</p>}
+      </div>
+    </main>
+  );
+}
+
+export default function Pagina() {
+  return <Entrada><Nova /></Entrada>;
+}

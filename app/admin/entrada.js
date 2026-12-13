@@ -8,13 +8,17 @@ export default function Entrada({ children }) {
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const rota = typeof window !== "undefined" ? window.location.pathname.replace(/\/$/, "") : "";
 
   useEffect(() => { fetch("/api/admin/entrar").then((r) => r.json()).then(setEstado).catch(() => setEstado({ logado: false })); }, []);
 
   if (!estado) return <main><p className="suave">Carregando…</p></main>;
   if (estado.logado) return (<>
     <nav className="admin-nav">
-      <a href="/admin/escutas">← Escutas</a>
+      <div className="admin-menu">
+        <a href="/admin/escutas" className={rota === "/admin/escutas" ? "ativo" : ""}>Escutas</a>
+        <a href="/admin/escutas/nova" className={rota === "/admin/escutas/nova" ? "ativo" : ""}>Nova escuta</a>
+      </div>
       <button className="secundario" onClick={async () => { await fetch("/api/admin/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sair: true }) }); window.location.href = "/admin/escutas"; }}>Sair</button>
     </nav>
     {children}
