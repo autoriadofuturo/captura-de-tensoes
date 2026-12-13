@@ -120,6 +120,13 @@ function Microfone({ setTexto, desativado, setAviso }) {
 }
 
 
+// A caixa de texto cresce com o conteúdo (até metade da tela; depois disso, rola).
+function crescer(el) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight + 2, Math.round(window.innerHeight * 0.5)) + "px";
+}
+
 export default function Conversa({ link }) {
   const [fase, setFase] = useState("carregando");
   const [org, setOrg] = useState("");
@@ -166,6 +173,7 @@ export default function Conversa({ link }) {
 
   useEffect(() => { acao(async () => aplicar(await chamar("/api/sessao", { link }))); }, [link]);
   useEffect(() => { fim.current?.scrollIntoView({ behavior: "smooth" }); }, [turnos, fase]);
+  useEffect(() => { crescer(caixa.current); }, [texto]);
 
 
   if (fase === "carregando") return <main><p className="suave">Carregando…</p></main>;
@@ -256,7 +264,7 @@ export default function Conversa({ link }) {
   const editor = (t) => editando === t.ordem && (
     <div className="confirmar">
       <p>Reescreva a resposta {t.ordem}. As outras respostas continuam como estão.</p>
-      <textarea value={textoEdicao} onChange={(e) => setTextoEdicao(e.target.value)} />
+      <textarea ref={crescer} value={textoEdicao} onChange={(e) => { setTextoEdicao(e.target.value); crescer(e.target); }} />
       <div className="linha">
         <button disabled={ocupado || !textoEdicao.trim()} onClick={() => acao(async () => {
           const d = await chamar("/api/editar", { ordem: t.ordem, resposta: textoEdicao });
@@ -290,7 +298,7 @@ export default function Conversa({ link }) {
       <div className="cartao">
         <p>Sua conversa foi registrada.</p>
         <p>{uso}</p>
-        <p>O que você trouxe entra junto com o que as outras pessoas trouxeram. Ninguém vê respostas individuais, nem a sua organização.</p>
+        <p>Suas respostas são combinadas com as das outras pessoas para identificar o que é relevante para o grupo. Ninguém vê respostas individuais, nem a sua organização.</p>
         <p className="suave">As respostas são apagadas depois que a análise é entregue. A sua chave já pode ser descartada. <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
       </div>
       {botaoBaixar}

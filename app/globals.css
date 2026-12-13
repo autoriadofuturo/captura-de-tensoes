@@ -44,7 +44,7 @@ button { font-weight: 600; }
 
 .compositor { background: #fff; border: 1px solid var(--linha); border-radius: 18px; padding: 10px 10px 8px 14px; box-shadow: 0 1px 4px rgba(11,26,43,.08); }
 .compositor:focus-within { border-color: var(--ouro); }
-.compositor textarea { resize: none; border: 0; padding: 4px 0; min-height: 72px; outline: none; background: transparent; }
+.compositor textarea { resize: none; border: 0; padding: 4px 0; min-height: 72px; overflow-y: auto; outline: none; background: transparent; }
 .barra { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .barra .mic { width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid var(--linha); color: var(--noite); }
 .barra .mic.ouvindo { width: auto; padding: 0 14px; border-radius: 20px; background: #a33; border-color: #a33; color: #fff; }
