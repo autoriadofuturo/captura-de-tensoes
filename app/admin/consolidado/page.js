@@ -43,6 +43,17 @@ function Consolidado() {
     }
   }
 
+  async function apresentar() {
+    setErro(""); setAndamento("Montando a apresentação…");
+    try {
+      const l = link.trim().split("/").filter(Boolean).pop() || "";
+      const d = await chamar({ link: l, passo: "apresentacao", secoes: texto });
+      localStorage.setItem("apresentacao_escuta", JSON.stringify(d));
+      window.open("/admin/apresentacao", "_blank");
+    } catch (e) { setErro(e.message); }
+    setAndamento("");
+  }
+
   function baixar() {
     const cab = `# Consolidado · ${resumo?.organizacao || ""}\n\n${resumo?.modelo || ""} · ${resumo?.pessoas} pessoas com respostas, ${resumo?.concluidas} conversas concluídas.\n\n`;
     const url = URL.createObjectURL(new Blob([cab + texto], { type: "text/markdown;charset=utf-8" }));
@@ -59,6 +70,7 @@ function Consolidado() {
         <div className="linha">
           <button disabled={!!andamento || !link} onClick={gerar}>Gerar consolidado</button>
           {texto && !andamento && <button className="secundario" onClick={baixar}>Baixar arquivo</button>}
+          {texto && !andamento && <button className="secundario" onClick={apresentar}>Gerar apresentação</button>}
         </div>
         {andamento && <p className="suave" style={{ marginTop: 10 }}>{andamento}</p>}
         {erro && <p className="erro">{erro}</p>}
@@ -70,6 +82,7 @@ function Consolidado() {
           {resumo.graves > 0 && <p className="erro">Há {resumo.graves} resposta(s) com relato grave. Elas ficam fora do consolidado. Fale comigo sobre como tratar.</p>}
         </div>
       )}
+      {texto && <p className="suave">Documento interno: os trechos em "De onde veio" são só para você e não vão para a apresentação.</p>}
       {texto && <div className="cartao" style={{ whiteSpace: "pre-wrap" }}>{texto}</div>}
     </main>
   );
