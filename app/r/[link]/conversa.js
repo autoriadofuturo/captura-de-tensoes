@@ -174,7 +174,7 @@ export default function Conversa({ link }) {
 
   if (fase === "abertura") return (
     <main>
-      <h1>Escuta · {org}</h1>
+      <h1>{org}</h1>
       <div className="cartao">
         {abertura.map((p, i) => <p key={i}>{p}</p>)}
         <p className="suave">Você pode parar e voltar depois. <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
@@ -326,7 +326,7 @@ export default function Conversa({ link }) {
   const aberta = turnos.length && !turnos[turnos.length - 1].resposta;
   return (
     <main>
-      <h1>Escuta · {org}</h1>
+      <h1>{org}</h1>
       {turnos.map((t) => (
         <div key={t.ordem}>
           <div className="numero">Pergunta {t.ordem}{maxPerguntas ? ` de até ${maxPerguntas}` : ""}</div>
