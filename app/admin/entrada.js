@@ -16,7 +16,7 @@ export default function Entrada({ children }) {
 
   async function entrar() {
     setErro(""); setOcupado(true);
-    const r = await fetch("/api/admin/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senha, codigo }) });
+    const r = await fetch("/api/admin/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ senha: senha.trim(), codigo: codigo.trim() }) });
     const d = await r.json().catch(() => ({}));
     setOcupado(false);
     if (!r.ok) { setErro(d.erro || "Não foi possível entrar."); return; }
