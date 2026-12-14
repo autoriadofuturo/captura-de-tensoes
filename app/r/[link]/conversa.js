@@ -131,6 +131,7 @@ export default function Conversa({ link }) {
   const [fase, setFase] = useState("carregando");
   const [org, setOrg] = useState("");
   const [abertura, setAbertura] = useState([]);
+  const [acesso, setAcesso] = useState("codigo");
   const [maxPerguntas, setMaxPerguntas] = useState(0);
   const [uso, setUso] = useState("");
   const [editando, setEditando] = useState(0);
@@ -154,6 +155,7 @@ export default function Conversa({ link }) {
   function aplicar(d) {
     setOrg(d.organizacao || "");
     if (d.abertura) setAbertura(d.abertura);
+    if (d.acesso) setAcesso(d.acesso);
     if (d.max_perguntas) setMaxPerguntas(d.max_perguntas);
     if (d.uso) setUso(d.uso);
     if (d.recortes) setRecortes(d.recortes);
@@ -184,8 +186,15 @@ export default function Conversa({ link }) {
       <h1>{org}</h1>
       <div className="cartao">
         {abertura.map((p, i) => <p key={i}>{p}</p>)}
-        <p className="suave">Você pode parar e voltar depois. <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
+        <p className="suave">{acesso === "direto" ? "Você pode parar e voltar depois, neste mesmo aparelho e navegador." : "Você pode parar e voltar depois."} <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
       </div>
+      {acesso === "direto" && (
+        <div className="linha">
+          <button disabled={ocupado} onClick={() => acao(async () => { await chamar("/api/comecar", { link }); aplicar(await chamar("/api/sessao", { link })); })}>Começar</button>
+          {erro && <p className="erro">{erro}</p>}
+        </div>
+      )}
+      {acesso !== "direto" && (<>
       <div className="cartao">
         <p><b>Para começar, informe o seu e-mail de trabalho.</b></p>
         <p className="suave">Ele não é guardado. Serve só para enviar um código de entrada e evitar respostas em duplicidade. O código não liga você às suas respostas.</p>
@@ -210,6 +219,7 @@ export default function Conversa({ link }) {
           })}>Voltar à conversa</button>
         </div>
       </div>
+      </>)}
     </main>
   );
 

@@ -12,7 +12,7 @@ function novoLink() {
 }
 
 async function listar() {
-  const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto,relatorio_abertura,relatorio_fechamento").neq("estado", "apagada").order("prazo", { ascending: false });
+  const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto,acesso,relatorio_abertura,relatorio_fechamento").neq("estado", "apagada").order("prazo", { ascending: false });
   const { data: sessoes } = await db().from("sessoes").select("organizacao_id,estado");
   const { data: recortes } = await db().from("recortes").select("organizacao_id,pessoas");
   return (orgs || []).map((o) => {
@@ -39,7 +39,7 @@ export async function POST(req) {
     const uso = String(c.uso || "").trim();
     if (!uso) return erro("Diga para que as respostas serão usadas.");
     await db().from("organizacoes").update({
-      prazo, uso: uso.slice(0, 600), contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
+      prazo, uso: uso.slice(0, 600), acesso: c.acesso === "direto" ? "direto" : "codigo", contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
       relatorio_abertura: String(c.relatorio_abertura || "").trim().slice(0, 2000) || null,
       relatorio_fechamento: String(c.relatorio_fechamento || "").trim().slice(0, 2000) || null,
     }).eq("link", String(c.link || ""));
@@ -55,7 +55,9 @@ export async function POST(req) {
     const dominios = String(c.dominios || "").toLowerCase().split(/[\s,;]+/).map((d) => d.replace(/^@/, "").trim()).filter(Boolean);
     const uso = String(c.uso || "").trim();
     if (!uso) return erro("Diga para que as respostas serão usadas.");
-    if (!dominios.length || dominios.some((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))) return erro("Confira os domínios de e-mail (ex.: empresa.com.br).");
+    const acesso = c.acesso === "direto" ? "direto" : "codigo";
+    if (acesso === "codigo" && !dominios.length) return erro("Informe o domínio dos e-mails (ex.: empresa.com.br).");
+    if (dominios.some((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))) return erro("Confira os domínios de e-mail (ex.: empresa.com.br).");
 
     // Grupos: uma linha por grupo, "nome; pessoas". Vazio = um grupo só com o total.
     let grupos = String(c.grupos || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -68,7 +70,7 @@ export async function POST(req) {
     if (pequenos.length) return erro(`Grupos com menos de ${MINIMO_GRUPO} pessoas identificam quem respondeu. Junte estes com outros: ${pequenos.map((g) => g.rotulo).join(", ")}.`);
 
     const { data: org, error } = await db().from("organizacoes").insert({
-      nome, link: novoLink(), prazo, modelo: c.modelo, estado: "aberta",
+      nome, link: novoLink(), prazo, modelo: c.modelo, estado: "aberta", acesso,
       contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
       uso: uso.slice(0, 600),
       relatorio_abertura: String(c.relatorio_abertura || "").trim().slice(0, 2000) || null,
@@ -77,7 +79,7 @@ export async function POST(req) {
       contratante_email: String(c.contratante_email || "").trim().toLowerCase() || null,
     }).select("id,link").single();
     if (error) return erro("Não consegui criar agora. Tente de novo.", 500);
-    await db().from("dominios").insert(dominios.map((d) => ({ organizacao_id: org.id, dominio: d })));
+    if (dominios.length) await db().from("dominios").insert(dominios.map((d) => ({ organizacao_id: org.id, dominio: d })));
     await db().from("recortes").insert(grupos.map((g) => ({ organizacao_id: org.id, nivel: g.rotulo, rotulo: g.rotulo, pessoas: g.pessoas })));
     return Response.json({ link: org.link, escutas: await listar() });
   }

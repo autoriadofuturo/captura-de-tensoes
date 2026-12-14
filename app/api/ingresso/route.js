@@ -10,6 +10,7 @@ export async function POST(req) {
   const org = await organizacaoPorLink(link);
   if (!org || org.estado !== "aberta") return erro("Esta escuta não está aberta.", 404);
   if (org.prazo < hoje()) return erro("O prazo desta escuta terminou.");
+  if (org.acesso === "direto") return erro("Esta escuta não pede código. Recarregue a página.");
 
   const n = normalizarEmail(email);
   if (!n) return erro("Confira o e-mail digitado.");

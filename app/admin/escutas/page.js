@@ -59,7 +59,7 @@ function Escutas() {
       {escutas.map((e) => (
         <div className="cartao" key={e.link}>
           <p><b>{e.nome}</b> · {e.modelo_nome}</p>
-          <p className="suave">Prazo {e.prazo.split("-").reverse().join("/")} · {e.estado === "aberta" ? "aberta para respostas" : "fechada para respostas"}</p>
+          <p className="suave">Prazo {e.prazo.split("-").reverse().join("/")} · {e.estado === "aberta" ? "aberta para respostas" : "fechada para respostas"} · {e.acesso === "direto" ? "entrada direta pelo link" : "entrada com código"}</p>
           <Painel e={e} />
           <p style={{ wordBreak: "break-all" }}>{base}/r/{e.link}</p>
           <div className="linha">
@@ -68,7 +68,7 @@ function Escutas() {
               ? <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "fechada" })).escutas))}>Fechar</button>
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
-            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
+            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
           </div>
           {editando?.link === e.link && (
             <div style={{ marginTop: 12 }}>
@@ -84,6 +84,9 @@ function Escutas() {
               <textarea value={editando.relatorio_abertura} onChange={(x) => setEditando({ ...editando, relatorio_abertura: x.target.value })} />
               <p style={{ marginTop: 12 }}><b>O relatório deve fechar mostrando</b></p>
               <textarea value={editando.relatorio_fechamento} onChange={(x) => setEditando({ ...editando, relatorio_fechamento: x.target.value })} />
+              <p style={{ marginTop: 12 }}><b>Como as pessoas entram</b></p>
+              <p className="suave">Com código: a pessoa informa o e-mail de trabalho e recebe um código. Garante uma resposta por pessoa, com mais passos. Direto: o link abre a conversa. Mais simples, mas quem tiver o link pode responder. Bom para grupos pequenos, com pouco tempo e link enviado só ao grupo.</p>
+              <select value={editando.acesso} onChange={(x) => setEditando({ ...editando, acesso: x.target.value })}><option value="codigo">Com código por e-mail</option><option value="direto">Direto pelo link</option></select>
               <p style={{ marginTop: 12 }}><b>Prazo</b></p>
               <input type="date" value={editando.prazo} onChange={(x) => setEditando({ ...editando, prazo: x.target.value })} />
               <div className="linha">

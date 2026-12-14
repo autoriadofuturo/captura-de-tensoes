@@ -9,7 +9,7 @@ async function chamar(corpo) {
   return d;
 }
 
-const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "" };
+const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "", acesso: "codigo" };
 
 function Nova() {
   const [modelos, setModelos] = useState([]);
@@ -50,9 +50,14 @@ function Nova() {
         <textarea {...campo("relatorio_fechamento")} />
         <p style={{ marginTop: 12 }}><b>Prazo para responder</b></p>
         <input type="date" {...campo("prazo")} />
+        <p style={{ marginTop: 12 }}><b>Como as pessoas entram</b></p>
+        <p className="suave">Com código: a pessoa informa o e-mail de trabalho e recebe um código. Garante uma resposta por pessoa, com mais passos. Direto: o link abre a conversa. Mais simples, mas quem tiver o link pode responder. Bom para grupos pequenos, com pouco tempo e link enviado só ao grupo.</p>
+        <select {...campo("acesso")}><option value="codigo">Com código por e-mail</option><option value="direto">Direto pelo link</option></select>
+        {f.acesso === "codigo" && (<>
         <p style={{ marginTop: 12 }}><b>Domínio dos e-mails</b></p>
         <p className="suave">A parte depois do @. Mais de um? Separe por vírgula. Só quem tem e-mail desses domínios entra.</p>
         <input placeholder="empresa.com.br" {...campo("dominios")} />
+        </>)}
         <p style={{ marginTop: 12 }}><b>Grupos</b></p>
         <p className="suave">Deixe vazio para um grupo só e informe o total de pessoas. Para separar, escreva um grupo por linha: nome; número de pessoas. Cada grupo precisa de 5 pessoas ou mais.</p>
         <input type="number" placeholder="Total de pessoas" {...campo("total")} />

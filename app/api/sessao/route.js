@@ -20,7 +20,7 @@ export async function POST(req) {
   const chave = await chaveDoPedido(corpo);
   const sessao = await buscarSessao(chave);
   if (!sessao || sessao.organizacao_id !== org.id) {
-    return Response.json({ organizacao: org.nome, estado: org.estado, abertura: modeloDe(org.modelo).abertura, uso: org.uso || modeloDe(org.modelo).uso, sessao: null });
+    return Response.json({ organizacao: org.nome, estado: org.estado, acesso: org.acesso, abertura: modeloDe(org.modelo).abertura, uso: org.uso || modeloDe(org.modelo).uso, sessao: null });
   }
   if (corpo.chave) await gravarCookie(corpo.chave);
 
