@@ -186,6 +186,7 @@ export default function Conversa({ link }) {
       <h1>{org}</h1>
       <div className="cartao">
         {abertura.map((p, i) => <p key={i}>{p}</p>)}
+        {maxPerguntas > 0 && <p>São no máximo {maxPerguntas} perguntas. A conversa pode terminar antes, quando o que você trouxe já for suficiente.</p>}
         <p className="suave">{acesso === "direto" ? "Você pode parar e voltar depois, neste mesmo aparelho e navegador." : "Você pode parar e voltar depois."} <a href="/privacidade" target="_blank" rel="noopener">Política de privacidade</a></p>
       </div>
       {acesso === "direto" && (
@@ -346,8 +347,9 @@ export default function Conversa({ link }) {
       <h1>{org}</h1>
       {turnos.map((t) => (
         <div key={t.ordem}>
-          <div className="numero">Pergunta {t.ordem}{maxPerguntas ? ` de até ${maxPerguntas}` : ""}</div>
+          <div className="numero">Pergunta {t.ordem}{maxPerguntas ? ` de no máximo ${maxPerguntas}` : ""}</div>
           <div className="pergunta">{t.pergunta}</div>
+          {t.ordem === 1 && maxPerguntas > 0 && <p className="suave" style={{ marginTop: 6 }}>A conversa pode terminar antes da pergunta {maxPerguntas}, quando o que você trouxe já for suficiente.</p>}
           {t.resposta && <div className="resposta">{t.resposta}</div>}
           {t.resposta && <Edicao t={t} />}
           {editor(t)}

@@ -40,7 +40,7 @@ export async function POST(req) {
     sessao = data;
   }
   if (!sessao || sessao.organizacao_id !== org.id) {
-    return Response.json({ organizacao: org.nome, estado: org.estado, acesso: org.acesso, abertura: modeloDe(org.modelo).abertura, uso: org.uso || modeloDe(org.modelo).uso, sessao: null });
+    return Response.json({ organizacao: org.nome, estado: org.estado, acesso: org.acesso, max_perguntas: modeloDe(org.modelo).maxPerguntas || 12, abertura: modeloDe(org.modelo).abertura, uso: org.uso || modeloDe(org.modelo).uso, sessao: null });
   }
   if (corpo.chave) await gravarCookie(corpo.chave);
 
