@@ -1,5 +1,6 @@
 // Estado da conversa (GET/POST com chave) e escolha do lugar de onde a pessoa fala.
-import { db } from "@/lib/db";
+import { db, hoje } from "@/lib/db";
+import { novaChave, resumo } from "@/lib/cripto";
 import { modeloDe } from "@/lib/modelos";
 import { chaveDoPedido, buscarSessao, gravarCookie, organizacaoPorLink, erro } from "@/lib/sessao";
 
@@ -18,7 +19,19 @@ export async function POST(req) {
     .from("recortes").select("id,rotulo").eq("organizacao_id", org.id).order("rotulo");
 
   const chave = await chaveDoPedido(corpo);
-  const sessao = await buscarSessao(chave);
+  let sessao = await buscarSessao(chave);
+
+  // Acesso direto: "Começar" cria a conversa e já devolve a primeira pergunta, numa chamada só.
+  if (corpo.comecar && (!sessao || sessao.organizacao_id !== org.id)) {
+    if (org.estado !== "aberta") return erro("Esta escuta não está aberta.", 404);
+    if (org.acesso !== "direto") return erro("Esta escuta pede código de entrada.", 403);
+    if (org.prazo < hoje()) return erro("O prazo desta escuta terminou.");
+    const nova = novaChave();
+    const { data, error } = await db().from("sessoes").insert({ organizacao_id: org.id, hash_chave: resumo(nova) }).select("*").single();
+    if (error) return erro("Não foi possível começar. Tente de novo.", 500);
+    await gravarCookie(nova);
+    sessao = data;
+  }
   if (!sessao || sessao.organizacao_id !== org.id) {
     return Response.json({ organizacao: org.nome, estado: org.estado, acesso: org.acesso, abertura: modeloDe(org.modelo).abertura, uso: org.uso || modeloDe(org.modelo).uso, sessao: null });
   }

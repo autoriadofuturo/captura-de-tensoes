@@ -190,7 +190,7 @@ export default function Conversa({ link }) {
       </div>
       {acesso === "direto" && (
         <div className="linha">
-          <button disabled={ocupado} onClick={() => acao(async () => { await chamar("/api/comecar", { link }); aplicar(await chamar("/api/sessao", { link })); })}>Começar</button>
+          <button disabled={ocupado} onClick={() => acao(async () => aplicar(await chamar("/api/sessao", { link, comecar: true })))}>Começar</button>
           {erro && <p className="erro">{erro}</p>}
         </div>
       )}

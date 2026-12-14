@@ -18,8 +18,10 @@ export default function Privacidade() {
 
       <div className="cartao">
         <p><b>O que é guardado e o que não é</b></p>
-        <p>Seu e-mail não é guardado. Ele serve só para enviar o código de entrada. Guardamos apenas uma marca cifrada, que não permite recuperar o e-mail, para evitar respostas em duplicidade.</p>
-        <p>O código de entrada e a sua chave não ligam você às suas respostas. Não guardamos horários, só datas.</p>
+        <p>Há dois jeitos de entrar numa escuta, e quem organiza escolhe um deles.</p>
+        <p><b>Entrada direta pelo link.</b> Não pedimos e-mail nem nenhum dado seu. Ao começar, o seu navegador guarda uma chave para você poder parar e voltar no mesmo aparelho. Essa chave não identifica você.</p>
+        <p><b>Entrada com código.</b> Você informa o e-mail de trabalho, que não é guardado: ele serve só para enviar o código de entrada. Guardamos apenas uma marca cifrada, que não permite recuperar o e-mail, para evitar respostas em duplicidade. O código e a chave de retomada não ligam você às suas respostas.</p>
+        <p>Nos dois casos, não guardamos horários, só datas.</p>
         <p>Suas respostas são guardadas com os nomes de pessoas trocados por papéis (por exemplo, "a pessoa da Operação").</p>
         <p>Se você usar o microfone, o áudio é transformado em texto na hora e não é guardado.</p>
       </div>
