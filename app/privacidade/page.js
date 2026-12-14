@@ -8,7 +8,7 @@ export default function Privacidade() {
 
       <div className="cartao">
         <p><b>Quem cuida dos dados</b></p>
-        <p>A Escuta é conduzida pela Autoria do Futuro, que responde pelo tratamento das informações. Contato: contato@autoriadofuturo.com.br.</p>
+        <p>A Escuta é conduzida pela Autoria do Futuro, nome fantasia da Regenera, empresa que responde pelo tratamento das informações. Contato: contato@autoriadofuturo.com.br.</p>
       </div>
 
       <div className="cartao">
@@ -18,7 +18,7 @@ export default function Privacidade() {
 
       <div className="cartao">
         <p><b>O que é guardado e o que não é</b></p>
-        <p>Há dois jeitos de entrar numa escuta, e quem organiza escolhe um deles.</p>
+        <p>Há dois jeitos de entrar numa escuta. A organização que contratou a escuta definiu, no momento da contratação, qual deles seria usado.</p>
         <p><b>Entrada direta pelo link.</b> Não pedimos e-mail nem nenhum dado seu. Ao começar, o seu navegador guarda uma chave para você poder parar e voltar no mesmo aparelho. Essa chave não identifica você.</p>
         <p><b>Entrada com código.</b> Você informa o e-mail de trabalho, que não é guardado: ele serve só para enviar o código de entrada. Guardamos apenas uma marca cifrada, que não permite recuperar o e-mail, para evitar respostas em duplicidade. O código e a chave de retomada não ligam você às suas respostas.</p>
         <p>Nos dois casos, não guardamos horários, só datas.</p>
