@@ -8,7 +8,7 @@ export default function Privacidade() {
 
       <div className="cartao">
         <p><b>Quem cuida dos dados</b></p>
-        <p>A Escuta é conduzida pela Autoria do Futuro, nome fantasia da Regenera Consultoria e Treinamento Ltda., empresa que responde pelo tratamento das informações. Contato: contato@autoriadofuturo.com.br.</p>
+        <p>A Escuta é conduzida pela Autoria do Futuro, nome fantasia da Regenera Consultoria e Treinamento Profissional Ltda. (CNPJ 27.028.619/0001-60), empresa que responde pelo tratamento das informações. Contato: contato@autoriadofuturo.com.br.</p>
       </div>
 
       <div className="cartao">
