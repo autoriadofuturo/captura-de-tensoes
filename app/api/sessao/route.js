@@ -26,6 +26,13 @@ export async function POST(req) {
     if (org.estado !== "aberta") return erro("Esta escuta não está aberta.", 404);
     if (org.acesso !== "direto") return erro("Esta escuta pede código de entrada.", 403);
     if (org.prazo < hoje()) return erro("O prazo desta escuta terminou.");
+    // Trava de custo: sem e-mail, qualquer pessoa com o link poderia começar. Limita a quantidade de conversas
+    // ao total previsto de pessoas, com uma folga para quem perder a conversa e recomeçar.
+    const { data: rs } = await db().from("recortes").select("pessoas").eq("organizacao_id", org.id);
+    const previstas = (rs || []).reduce((t, r) => t + (r.pessoas || 0), 0);
+    const limite = previstas + Math.max(3, Math.ceil(previstas * 0.3));
+    const { count } = await db().from("sessoes").select("id", { count: "exact", head: true }).eq("organizacao_id", org.id);
+    if ((count || 0) >= limite) return erro("Esta escuta já recebeu o número previsto de participantes. Fale com quem enviou o link.", 403);
     const nova = novaChave();
     const { data, error } = await db().from("sessoes").insert({ organizacao_id: org.id, hash_chave: resumo(nova) }).select("*").single();
     if (error) return erro("Não foi possível começar. Tente de novo.", 500);
