@@ -159,7 +159,7 @@ export default function Conversa({ link }) {
     if (d.max_perguntas) setMaxPerguntas(d.max_perguntas);
     if (d.uso) setUso(d.uso);
     if (d.recortes) setRecortes(d.recortes);
-    if (!d.sessao) { setFase(d.estado === "aberta" ? "abertura" : "fechada"); return; }
+    if (!d.sessao) { setFase(["aberta", "rascunho"].includes(d.estado) ? "abertura" : "fechada"); return; }
     setTurnos(d.sessao.turnos);
     const ult = d.sessao.turnos[d.sessao.turnos.length - 1];
     if (d.sessao.estado === "concluida") setFase("concluida");

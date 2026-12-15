@@ -28,7 +28,7 @@ function Nova() {
   return (
     <main>
       <h1>Nova escuta</h1>
-      {criada && <div className="cartao"><p><b>Escuta criada.</b> Ela começa fechada. Abra em Escutas quando for enviar.</p><p style={{ wordBreak: "break-all" }}>Link para enviar às pessoas: <b>{base}/r/{criada}</b></p><div className="linha"><a href="/admin/escutas"><button>Ver escutas</button></a></div></div>}
+      {criada && <div className="cartao"><p><b>Escuta criada em teste.</b> Simule em Escutas e envie o link para a contratante testar. Quando estiver aprovada, clique em "Validar e tornar oficial": o teste é apagado e a escuta fica pronta para abrir.</p><p style={{ wordBreak: "break-all" }}>Link para enviar às pessoas: <b>{base}/r/{criada}</b></p><div className="linha"><a href="/admin/escutas"><button>Ver escutas</button></a></div></div>}
       <div className="cartao">
         <p><b>Organização</b></p>
         <input placeholder="Nome que as pessoas vão ver" {...campo("nome")} />

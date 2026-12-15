@@ -7,7 +7,7 @@ import { hoje } from "@/lib/db";
 export async function POST(req) {
   const { link, codigo } = await req.json().catch(() => ({}));
   const org = await organizacaoPorLink(link);
-  if (!org || org.estado !== "aberta") return erro("Esta escuta não está aberta.", 404);
+  if (!org || !["aberta", "rascunho"].includes(org.estado)) return erro("Esta escuta não está aberta.", 404);
 
   const { data: pend } = await db()
     .from("ingressos_pendentes").delete()

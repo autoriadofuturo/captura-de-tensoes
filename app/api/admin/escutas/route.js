@@ -27,8 +27,26 @@ export async function POST(req) {
 
   if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome, uso: m.uso, contexto: m.contexto || { rotulo: "O que foi vivido", ajuda: "Um parágrafo, sem nomes. A IA usa só para perguntar sobre momentos concretos." } })) });
 
+  // Validar o teste: apaga tudo o que foi respondido durante o teste e deixa a escuta pronta para ser aberta.
+  if (c.acao === "validar") {
+    const { data: org } = await db().from("organizacoes").select("id,estado").eq("link", String(c.link || "")).maybeSingle();
+    if (!org) return erro("Escuta não encontrada.", 404);
+    if (org.estado !== "rascunho") return erro("Só uma escuta em teste pode ser validada.");
+    await db().from("sessoes").delete().eq("organizacao_id", org.id);
+    await db().from("ingressos_pendentes").delete().eq("organizacao_id", org.id);
+    await db().from("ingressos_emitidos").delete().eq("organizacao_id", org.id);
+    await db().from("organizacoes").update({ estado: "fechada" }).eq("id", org.id);
+    return Response.json({ escutas: await listar() });
+  }
+
   if (c.acao === "estado") {
-    if (!["aberta", "fechada"].includes(c.estado)) return erro("Estado inválido.");
+    if (!["aberta", "fechada", "rascunho"].includes(c.estado)) return erro("Estado inválido.");
+    if (c.estado === "rascunho") {
+      // Só volta para teste quem ainda não tem respostas: validar o teste apaga tudo.
+      const { data: org } = await db().from("organizacoes").select("id").eq("link", String(c.link || "")).maybeSingle();
+      const { count } = await db().from("sessoes").select("id", { count: "exact", head: true }).eq("organizacao_id", org?.id);
+      if (count) return erro("Esta escuta já tem respostas e não pode voltar para teste.");
+    }
     await db().from("organizacoes").update({ estado: c.estado }).eq("link", String(c.link || ""));
     return Response.json({ escutas: await listar() });
   }
@@ -70,7 +88,7 @@ export async function POST(req) {
     if (pequenos.length) return erro(`Grupos com menos de ${MINIMO_GRUPO} pessoas identificam quem respondeu. Junte estes com outros: ${pequenos.map((g) => g.rotulo).join(", ")}.`);
 
     const { data: org, error } = await db().from("organizacoes").insert({
-      nome, link: novoLink(), prazo, modelo: c.modelo, estado: "aberta", acesso,
+      nome, link: novoLink(), prazo, modelo: c.modelo, estado: "rascunho", acesso,
       contexto: String(c.contexto || "").trim().slice(0, 4000) || null,
       uso: uso.slice(0, 600),
       relatorio_abertura: String(c.relatorio_abertura || "").trim().slice(0, 2000) || null,

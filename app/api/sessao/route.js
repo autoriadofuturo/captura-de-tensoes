@@ -23,7 +23,7 @@ export async function POST(req) {
 
   // Acesso direto: "Começar" cria a conversa e já devolve a primeira pergunta, numa chamada só.
   if (corpo.comecar && (!sessao || sessao.organizacao_id !== org.id)) {
-    if (org.estado !== "aberta") return erro("Esta escuta não está aberta.", 404);
+    if (!["aberta", "rascunho"].includes(org.estado)) return erro("Esta escuta não está aberta.", 404);
     if (org.acesso !== "direto") return erro("Esta escuta pede código de entrada.", 403);
     if (org.prazo < hoje()) return erro("O prazo desta escuta terminou.");
     // Trava de custo: sem e-mail, qualquer pessoa com o link poderia começar. Limita a quantidade de conversas

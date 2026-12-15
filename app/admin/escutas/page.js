@@ -40,6 +40,7 @@ function Escutas() {
   const [escutas, setEscutas] = useState([]);
   const [modelos, setModelos] = useState([]);
   const [editando, setEditando] = useState(null);
+  const [validando, setValidando] = useState(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const base = typeof window !== "undefined" ? window.location.origin : "";
@@ -59,17 +60,30 @@ function Escutas() {
       {escutas.map((e) => (
         <div className="cartao" key={e.link}>
           <p><b>{e.nome}</b> · {e.modelo_nome}</p>
-          <p className="suave">Prazo {e.prazo.split("-").reverse().join("/")} · {e.estado === "aberta" ? "aberta para respostas" : "fechada para respostas"} · {e.acesso === "direto" ? "entrada direta pelo link" : "entrada com código"}</p>
+          <p className="suave">Prazo {e.prazo.split("-").reverse().join("/")} · {e.estado === "rascunho" ? "em teste" : e.estado === "aberta" ? "aberta para respostas" : "fechada para respostas"} · {e.acesso === "direto" ? "entrada direta pelo link" : "entrada com código"}</p>
           <Painel e={e} />
           <p style={{ wordBreak: "break-all" }}>{base}/r/{e.link}</p>
           <div className="linha">
             <button className="secundario" onClick={() => navigator.clipboard?.writeText(`${base}/r/${e.link}`)}>Copiar link</button>
-            {e.estado === "aberta"
+            {e.estado === "rascunho" && <a href={`/admin/simular?link=${e.link}`}><button className="secundario">Simular</button></a>}
+            {e.estado === "rascunho" && <button disabled={ocupado} onClick={() => setValidando(e.link)}>Validar e tornar oficial</button>}
+            {e.estado === "fechada" && e.iniciadas === 0 && <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ acao: "estado", link: e.link, estado: "rascunho" })).escutas))}>Colocar em teste</button>}
+            {e.estado === "rascunho" ? null : e.estado === "aberta"
               ? <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "fechada" })).escutas))}>Fechar</button>
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
             <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
           </div>
+          {validando === e.link && (
+            <div className="aviso-validar">
+              <p><b>Validar o teste e tornar esta escuta oficial?</b></p>
+              <p>As {e.iniciadas} conversa(s) feitas no teste serão apagadas para sempre. O link continua o mesmo. A escuta fica fechada, e você clica em "Abrir" quando for enviar ao grupo.</p>
+              <div className="linha">
+                <button disabled={ocupado} onClick={() => acao(async () => { setEscutas((await chamar({ acao: "validar", link: e.link })).escutas); setValidando(null); })}>Sim, apagar o teste e validar</button>
+                <button className="secundario" onClick={() => setValidando(null)}>Cancelar</button>
+              </div>
+            </div>
+          )}
           {editando?.link === e.link && (
             <div style={{ marginTop: 12 }}>
               <p><b>Para que as respostas serão usadas</b></p>
