@@ -27,6 +27,17 @@ export async function POST(req) {
 
   if (c.acao === "listar") return Response.json({ escutas: await listar(), modelos: Object.entries(MODELOS).map(([k, m]) => ({ chave: k, nome: m.nome, uso: m.uso, contexto: m.contexto || { rotulo: "O que foi vivido", ajuda: "Um parágrafo, sem nomes. A IA usa só para perguntar sobre momentos concretos." } })) });
 
+  // Apagar a escuta: remove a organização e, em cascata, tudo o que é dela (respostas, grupos, domínios, uso).
+  // Exige digitar o nome da escuta, para não apagar por engano.
+  if (c.acao === "apagar") {
+    const { data: org } = await db().from("organizacoes").select("id,nome").eq("link", String(c.link || "")).maybeSingle();
+    if (!org) return erro("Escuta não encontrada.", 404);
+    if (String(c.confirmacao || "").trim().toLowerCase() !== org.nome.trim().toLowerCase()) return erro("Digite o nome da escuta exatamente como aparece, para confirmar.");
+    const { error } = await db().from("organizacoes").delete().eq("id", org.id);
+    if (error) return erro("Não consegui apagar agora. Tente de novo.", 500);
+    return Response.json({ escutas: await listar() });
+  }
+
   // Validar o teste: apaga tudo o que foi respondido durante o teste e deixa a escuta pronta para ser aberta.
   if (c.acao === "validar") {
     const { data: org } = await db().from("organizacoes").select("id,estado").eq("link", String(c.link || "")).maybeSingle();

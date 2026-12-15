@@ -41,6 +41,8 @@ function Escutas() {
   const [modelos, setModelos] = useState([]);
   const [editando, setEditando] = useState(null);
   const [validando, setValidando] = useState(null);
+  const [apagando, setApagando] = useState(null);
+  const [confirmacao, setConfirmacao] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const base = typeof window !== "undefined" ? window.location.origin : "";
@@ -72,8 +74,21 @@ function Escutas() {
               ? <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "fechada" })).escutas))}>Fechar</button>
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
+            <button className="secundario perigo" onClick={() => { setApagando(e.link); setConfirmacao(""); }}>Apagar</button>
             <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
           </div>
+          {apagando === e.link && (
+            <div className="aviso-validar">
+              <p><b>Apagar esta escuta para sempre?</b></p>
+              <p>Saem do banco de dados todas as respostas, a configuração, os grupos e o link. Não há como desfazer. {e.estado !== "rascunho" && "Se ainda vai usar o consolidado ou a apresentação, baixe os dois antes."}</p>
+              <p>Para confirmar, digite o nome da escuta: <b>{e.nome}</b></p>
+              <input value={confirmacao} onChange={(x) => setConfirmacao(x.target.value)} />
+              <div className="linha">
+                <button disabled={ocupado || confirmacao.trim().toLowerCase() !== e.nome.trim().toLowerCase()} onClick={() => acao(async () => { setEscutas((await chamar({ acao: "apagar", link: e.link, confirmacao })).escutas); setApagando(null); })}>Apagar para sempre</button>
+                <button className="secundario" onClick={() => setApagando(null)}>Cancelar</button>
+              </div>
+            </div>
+          )}
           {validando === e.link && (
             <div className="aviso-validar">
               <p><b>Validar o teste e tornar esta escuta oficial?</b></p>
