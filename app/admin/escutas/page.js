@@ -77,7 +77,7 @@ function Escutas() {
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
             <button className="secundario perigo" onClick={() => { setApagando(e.link); setConfirmacao(""); }}>Apagar</button>
-            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", recado_contratante: e.recado_contratante || "", encontro_nome: e.encontro_nome || "", encontro_data: e.encontro_data || "", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
+            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", recado_contratante: e.recado_contratante || "", encontro_nome: e.encontro_nome || "", encontro_data: e.encontro_data || "", contratante_nome: e.contratante_nome || "", contratante_email: e.contratante_email || "", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
           </div>
           {apagando === e.link && (
             <div className="aviso-validar">
@@ -119,6 +119,11 @@ function Escutas() {
               <input placeholder="Nome oficial do encontro" value={editando.encontro_nome} onChange={(x) => setEditando({ ...editando, encontro_nome: x.target.value })} />
               <div style={{ height: 8 }} />
               <input type="date" value={editando.encontro_data} onChange={(x) => setEditando({ ...editando, encontro_data: x.target.value })} />
+              <p style={{ marginTop: 12 }}><b>Contratante</b></p>
+              <p className="suave">O primeiro nome aparece na saudação da página de confirmação.</p>
+              <input placeholder="Nome" value={editando.contratante_nome} onChange={(x) => setEditando({ ...editando, contratante_nome: x.target.value })} />
+              <div style={{ height: 8 }} />
+              <input placeholder="E-mail" value={editando.contratante_email} onChange={(x) => setEditando({ ...editando, contratante_email: x.target.value })} />
               {e.estado === "rascunho" && (<>
                 <p style={{ marginTop: 12 }}><b>Recado para a contratante</b></p>
                 <p className="suave">Aparece na página de confirmação, acima dos grupos.</p>
@@ -133,6 +138,7 @@ function Escutas() {
                 <button disabled={ocupado} onClick={() => acao(async () => { setEscutas((await chamar({ senha, acao: "editar", ...editando })).escutas); setEditando(null); })}>Salvar</button>
                 <button className="secundario" onClick={() => setEditando(null)}>Cancelar</button>
               </div>
+              {erro && <p className="erro">{erro}</p>}
             </div>
           )}
         </div>

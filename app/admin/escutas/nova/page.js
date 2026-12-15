@@ -86,7 +86,7 @@ function Nova() {
         <div style={{ height: 8 }} />
         <input placeholder="E-mail" {...campo("contratante_email")} />
         <div className="linha"><button disabled={ocupado} onClick={() => acao(async () => {
-          const d = await chamar({ acao: "criar", ...f }); setCriada(d.link); setPedido(d.pedido); setF(VAZIO); window.scrollTo(0, 0);
+          const d = await chamar({ acao: "criar", ...f }); setCriada(d.link); setPedido(d.pedido); if (d.aviso) setErro(d.aviso); setF(VAZIO); window.scrollTo(0, 0);
         })}>Criar escuta</button></div>
                 {erro && <p className="erro">{erro}</p>}
       </div>
