@@ -27,12 +27,13 @@ export async function POST(req) {
     : (grupos || []).map((g) => ({ rotulo: g.area, pessoas: g.pessoas || "" }));
   const { data: doms } = await db().from("dominios").select("dominio").eq("organizacao_id", org.id);
   const modelo = modeloDe(org.modelo);
+  const { data: rec } = await db().from("organizacoes").select("recado_contratante").eq("id", org.id).maybeSingle();
 
   if (c.acao === "ver") {
     return Response.json({
       organizacao: org.nome, contratante: org.contratante_nome, modelo: modelo.nome, uso: org.uso || modelo.uso,
       prazo: org.prazo, acesso: org.acesso, dominios: (doms || []).map((d) => d.dominio), link: org.link,
-      grupos: atuais, confirmado: (recortes || []).length > 0, editavel: org.estado === "rascunho",
+      recado: rec?.recado_contratante || "", grupos: atuais, confirmado: (recortes || []).length > 0, editavel: org.estado === "rascunho",
     });
   }
 

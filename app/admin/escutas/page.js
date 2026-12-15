@@ -77,7 +77,7 @@ function Escutas() {
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
             <button className="secundario perigo" onClick={() => { setApagando(e.link); setConfirmacao(""); }}>Apagar</button>
-            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
+            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", recado_contratante: e.recado_contratante || "", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
           </div>
           {apagando === e.link && (
             <div className="aviso-validar">
@@ -115,6 +115,11 @@ function Escutas() {
               <textarea value={editando.relatorio_abertura} onChange={(x) => setEditando({ ...editando, relatorio_abertura: x.target.value })} />
               <p style={{ marginTop: 12 }}><b>O relatório deve fechar mostrando</b></p>
               <textarea value={editando.relatorio_fechamento} onChange={(x) => setEditando({ ...editando, relatorio_fechamento: x.target.value })} />
+              {e.estado === "rascunho" && (<>
+                <p style={{ marginTop: 12 }}><b>Recado para a contratante</b></p>
+                <p className="suave">Aparece na página de confirmação, acima dos grupos.</p>
+                <textarea value={editando.recado_contratante} onChange={(x) => setEditando({ ...editando, recado_contratante: x.target.value })} />
+              </>)}
               <p style={{ marginTop: 12 }}><b>Como as pessoas entram</b></p>
               <p className="suave">Com código: a pessoa informa o e-mail de trabalho e recebe um código. Garante uma resposta por pessoa, com mais passos. Direto: o link abre a conversa. Mais simples, mas quem tiver o link pode responder. Bom para grupos pequenos, com pouco tempo e link enviado só ao grupo.</p>
               <select value={editando.acesso} onChange={(x) => setEditando({ ...editando, acesso: x.target.value })}><option value="codigo">Com código por e-mail</option><option value="direto">Direto pelo link</option></select>

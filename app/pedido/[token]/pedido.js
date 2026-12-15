@@ -52,7 +52,10 @@ export default function Pedido({ token }) {
       </div>
 
       <div className="cartao">
-        <p><b>Quantas pessoas em cada grupo?</b></p>
+        <p><b>Quem responde à escuta</b></p>
+        {d.recado && d.recado.split("\n").filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}
+        <p className="suave">Os grupos abaixo são as pessoas que vão responder à escuta. O número de cada grupo serve para acompanharmos a participação e proteger o anonimato.</p>
+        <p style={{ marginTop: 14 }}><b>Quantas pessoas em cada grupo?</b></p>
         <p className="suave">Cada grupo precisa de pelo menos 5 pessoas. Com menos, daria para reconhecer quem respondeu. Se um grupo tiver menos de 5, junte com outro e ajuste o nome.</p>
         {grupos.map((g, i) => (
           <div key={i} className="grupo-linha">
