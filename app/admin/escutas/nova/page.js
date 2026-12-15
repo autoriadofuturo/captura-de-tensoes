@@ -15,6 +15,7 @@ function Nova() {
   const [modelos, setModelos] = useState([]);
   const [f, setF] = useState(VAZIO);
   const [criada, setCriada] = useState("");
+  const [pedido, setPedido] = useState("");
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const base = typeof window !== "undefined" ? window.location.origin : "";
@@ -28,7 +29,7 @@ function Nova() {
   return (
     <main>
       <h1>Nova escuta</h1>
-      {criada && <div className="cartao"><p><b>Escuta criada em teste.</b> Simule em Escutas e envie o link para a contratante testar. Quando estiver aprovada, clique em "Validar e tornar oficial": o teste é apagado e a escuta fica pronta para abrir.</p><p style={{ wordBreak: "break-all" }}>Link para enviar às pessoas: <b>{base}/r/{criada}</b></p><div className="linha"><a href="/admin/escutas"><button>Ver escutas</button></a></div></div>}
+      {criada && <div className="cartao"><p><b>Escuta criada em teste.</b> Simule em Escutas e envie o link para a contratante testar. Quando estiver aprovada, clique em "Validar e tornar oficial": o teste é apagado e a escuta fica pronta para abrir.</p><p style={{ wordBreak: "break-all" }}>Link para a contratante confirmar: <b>{base}/pedido/{pedido}</b></p><p style={{ wordBreak: "break-all" }}>Link da escuta (o mesmo para teste e para as pessoas): <b>{base}/r/{criada}</b></p><div className="linha"><a href="/admin/escutas"><button>Ver escutas</button></a></div></div>}
       <div className="cartao">
         <p><b>Organização</b></p>
         <input placeholder="Nome que as pessoas vão ver" {...campo("nome")} />
@@ -59,16 +60,16 @@ function Nova() {
         <input placeholder="empresa.com.br" {...campo("dominios")} />
         </>)}
         <p style={{ marginTop: 12 }}><b>Grupos</b></p>
-        <p className="suave">Deixe vazio para um grupo só e informe o total de pessoas. Para separar, escreva um grupo por linha: nome; número de pessoas. Cada grupo precisa de 5 pessoas ou mais.</p>
+        <p className="suave">Um grupo por linha. Se já souber o número de pessoas, escreva assim: nome; número. Se não souber, escreva só o nome: a contratante preenche pelo link de confirmação. Cada grupo precisa de 5 pessoas ou mais. Para um grupo só, deixe a lista vazia e informe o total, ou deixe o total vazio para a contratante preencher.</p>
         <input type="number" placeholder="Total de pessoas" {...campo("total")} />
         <div style={{ height: 8 }} />
-        <textarea placeholder={"Liderança; 6\nTime; 12"} {...campo("grupos")} />
+        <textarea placeholder={"Liderança\nOperação\nComercial"} {...campo("grupos")} />
         <p style={{ marginTop: 12 }}><b>Contratante (opcional)</b></p>
         <input placeholder="Nome" {...campo("contratante_nome")} />
         <div style={{ height: 8 }} />
         <input placeholder="E-mail" {...campo("contratante_email")} />
         <div className="linha"><button disabled={ocupado} onClick={() => acao(async () => {
-          const d = await chamar({ acao: "criar", ...f }); setCriada(d.link); setF(VAZIO); window.scrollTo(0, 0);
+          const d = await chamar({ acao: "criar", ...f }); setCriada(d.link); setPedido(d.pedido); setF(VAZIO); window.scrollTo(0, 0);
         })}>Criar escuta</button></div>
                 {erro && <p className="erro">{erro}</p>}
       </div>

@@ -1,0 +1,83 @@
+"use client";
+import { useEffect, useState } from "react";
+
+async function chamar(corpo) {
+  const r = await fetch("/api/pedido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.erro || "Algo deu errado.");
+  return d;
+}
+
+const data = (d) => d.split("-").reverse().join("/");
+
+export default function Pedido({ token }) {
+  const [d, setD] = useState(null);
+  const [grupos, setGrupos] = useState([]);
+  const [obs, setObs] = useState("");
+  const [erro, setErro] = useState("");
+  const [ok, setOk] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    chamar({ token, acao: "ver" }).then((x) => { setD(x); setGrupos(x.grupos.length ? x.grupos : [{ rotulo: "", pessoas: "" }]); }).catch((e) => setErro(e.message));
+  }, [token]);
+
+  if (!d) return <main><p className={erro ? "erro" : "suave"}>{erro || "Carregando…"}</p></main>;
+  const total = grupos.reduce((t, g) => t + (Number(g.pessoas) || 0), 0);
+  const muda = (i, k, v) => setGrupos(grupos.map((g, j) => (j === i ? { ...g, [k]: v } : g)));
+
+  if (ok) return (
+    <main>
+      <h1>Obrigado!</h1>
+      <div className="cartao"><p>Recebemos a sua confirmação. Antes de a escuta ir para o grupo, vamos revisar tudo e avisar você.</p></div>
+    </main>
+  );
+
+  return (
+    <main>
+      <p className="suave">Confirmação da escuta</p>
+      <h1>{d.organizacao}</h1>
+      <div className="cartao">
+        <p>{d.contratante ? `Olá, ${d.contratante.split(" ")[0]}. ` : ""}Preparei a escuta que vamos fazer com o seu grupo. É uma conversa curta, pelo celular, em que cada pessoa responde a perguntas sobre o trabalho. As respostas são anônimas: ninguém da organização vê respostas individuais, só temas e padrões.</p>
+        <p>Confira o resumo abaixo e informe quantas pessoas há em cada grupo. Se algo precisar mudar, ajuste aqui mesmo.</p>
+        <p className="suave">Tércio Barelli · Autoria do Futuro</p>
+      </div>
+
+      <div className="cartao">
+        <p><b>Resumo</b></p>
+        <p>{d.uso}</p>
+        <p>Prazo para responder: <b>{data(d.prazo)}</b></p>
+        <p>Como as pessoas entram: {d.acesso === "direto" ? "direto pelo link, sem cadastro" : `com um código enviado ao e-mail de trabalho (${d.dominios.map((x) => "@" + x).join(", ")})`}</p>
+        <p>Quer ver como é a conversa? <a href={`/r/${d.link}`} target="_blank" rel="noopener">Experimente aqui</a>. O que você responder no teste é apagado antes de a escuta começar.</p>
+      </div>
+
+      <div className="cartao">
+        <p><b>Quantas pessoas em cada grupo?</b></p>
+        <p className="suave">Cada grupo precisa de pelo menos 5 pessoas. Com menos, daria para reconhecer quem respondeu. Se um grupo tiver menos de 5, junte com outro e ajuste o nome.</p>
+        {grupos.map((g, i) => (
+          <div key={i} className="grupo-linha">
+            <input value={g.rotulo} placeholder="Nome do grupo" disabled={!d.editavel} onChange={(e) => muda(i, "rotulo", e.target.value)} />
+            <input inputMode="numeric" value={g.pessoas} placeholder="Pessoas" disabled={!d.editavel} onChange={(e) => muda(i, "pessoas", e.target.value.replace(/\D/g, ""))} />
+            {d.editavel && grupos.length > 1 && <button className="secundario" onClick={() => setGrupos(grupos.filter((_, j) => j !== i))}>Tirar</button>}
+          </div>
+        ))}
+        {d.editavel && <div className="linha"><button className="secundario" onClick={() => setGrupos([...grupos, { rotulo: "", pessoas: "" }])}>Acrescentar grupo</button></div>}
+        <p style={{ marginTop: 10 }}>Total: <b>{total}</b> pessoas</p>
+      </div>
+
+      {d.editavel ? (
+        <div className="cartao">
+          <p><b>Algo mais que eu deva saber? (opcional)</b></p>
+          <textarea value={obs} onChange={(e) => setObs(e.target.value)} />
+          <div className="linha">
+            <button disabled={ocupado} onClick={async () => {
+              setErro(""); setOcupado(true);
+              try { await chamar({ token, acao: "confirmar", grupos, observacao: obs }); setOk(true); } catch (e) { setErro(e.message); } finally { setOcupado(false); }
+            }}>{d.confirmado ? "Confirmar de novo" : "Confirmar"}</button>
+          </div>
+          {erro && <p className="erro">{erro}</p>}
+        </div>
+      ) : <div className="cartao"><p>Esta escuta já foi validada. Para mudar algo, fale com quem enviou o link.</p></div>}
+    </main>
+  );
+}

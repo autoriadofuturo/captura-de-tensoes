@@ -7,7 +7,7 @@ import { chaveDoPedido, buscarSessao, gravarCookie, organizacaoPorLink, erro } f
 async function estado(sessao) {
   const { data: turnos } = await db()
     .from("turnos").select("ordem,pergunta,resposta,territorio").eq("sessao_id", sessao.id).order("ordem");
-  return { estado: sessao.estado, recorte_escolhido: Boolean(sessao.recorte_id), turnos: turnos || [] };
+  return { estado: sessao.estado, recorte_escolhido: Boolean(sessao.recorte_id) || (sessao.perguntas || 0) > 0, turnos: turnos || [] };
 }
 
 // POST { link, chave? , recorte_id? }
@@ -44,6 +44,14 @@ export async function POST(req) {
   }
   if (corpo.chave) await gravarCookie(corpo.chave);
 
+  // Escuta em teste ainda sem os grupos confirmados: a conversa começa direto, sem escolher grupo.
+  if (!sessao.recorte_id && !(sessao.perguntas > 0) && !(recortes || []).length && org.estado === "rascunho") {
+    await db().from("sessoes").update({ perguntas: 1 }).eq("id", sessao.id);
+    await db().from("turnos").insert({
+      sessao_id: sessao.id, ordem: 1, territorio: modeloDe(org.modelo).primeira.territorio, pergunta: modeloDe(org.modelo).primeira.texto,
+    });
+    sessao.perguntas = 1;
+  }
   // Com um grupo só, não há o que escolher: a conversa começa direto.
   if (!sessao.recorte_id && (recortes || []).length === 1) corpo.recorte_id = recortes[0].id;
   if (corpo.recorte_id && !sessao.recorte_id) {

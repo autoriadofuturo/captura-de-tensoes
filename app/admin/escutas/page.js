@@ -63,10 +63,12 @@ function Escutas() {
         <div className="cartao" key={e.link}>
           <p><b>{e.nome}</b> · {e.modelo_nome}</p>
           <p className="suave">Prazo {e.prazo.split("-").reverse().join("/")} · {e.estado === "rascunho" ? "em teste" : e.estado === "aberta" ? "aberta para respostas" : "fechada para respostas"} · {e.acesso === "direto" ? "entrada direta pelo link" : "entrada com código"}</p>
-          <Painel e={e} />
+          {e.pedido_pendente ? <p className="aviso-pedido">Aguardando a contratante informar o número de pessoas por grupo.</p> : <Painel e={e} />}
+          {e.pedido && <p className="suave" style={{ wordBreak: "break-all" }}>Link da contratante: {base}/pedido/{e.pedido}</p>}
           <p style={{ wordBreak: "break-all" }}>{base}/r/{e.link}</p>
           <div className="linha">
             <button className="secundario" onClick={() => navigator.clipboard?.writeText(`${base}/r/${e.link}`)}>Copiar link</button>
+            {e.pedido && <button className="secundario" onClick={() => navigator.clipboard?.writeText(`${base}/pedido/${e.pedido}`)}>Copiar link da contratante</button>}
             {e.estado === "rascunho" && <a href={`/admin/simular?link=${e.link}`}><button className="secundario">Simular</button></a>}
             {e.estado === "rascunho" && <button disabled={ocupado} onClick={() => setValidando(e.link)}>Validar e tornar oficial</button>}
             {e.estado === "fechada" && e.iniciadas === 0 && <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ acao: "estado", link: e.link, estado: "rascunho" })).escutas))}>Colocar em teste</button>}

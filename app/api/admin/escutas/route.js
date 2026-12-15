@@ -4,6 +4,7 @@ import { db, hoje } from "@/lib/db";
 import { MODELOS } from "@/lib/modelos";
 import { adminLogado } from "@/lib/admin";
 import { erro } from "@/lib/sessao";
+import { assinaturaPedido } from "@/lib/cripto";
 
 const MINIMO_GRUPO = 5;
 const LETRAS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -15,9 +16,12 @@ async function listar() {
   const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto,acesso,relatorio_abertura,relatorio_fechamento").neq("estado", "apagada").order("prazo", { ascending: false });
   const { data: sessoes } = await db().from("sessoes").select("organizacao_id,estado");
   const { data: recortes } = await db().from("recortes").select("organizacao_id,pessoas");
+  const { data: grupos } = await db().from("grupos").select("organizacao_id");
   return (orgs || []).map((o) => {
     const s = (sessoes || []).filter((x) => x.organizacao_id === o.id);
-    return { ...o, modelo_nome: MODELOS[o.modelo]?.nome || o.modelo, pessoas: (recortes || []).filter((r) => r.organizacao_id === o.id).reduce((t, r) => t + (r.pessoas || 0), 0), iniciadas: s.length, concluidas: s.filter((x) => x.estado === "concluida").length };
+    const temRecortes = (recortes || []).some((r) => r.organizacao_id === o.id);
+    const pedido_pendente = !temRecortes && (grupos || []).some((g) => g.organizacao_id === o.id);
+    return { ...o, pedido_pendente, pedido: o.estado === "rascunho" ? `${o.link}.${assinaturaPedido(o.link)}` : null, modelo_nome: MODELOS[o.modelo]?.nome || o.modelo, pessoas: (recortes || []).filter((r) => r.organizacao_id === o.id).reduce((t, r) => t + (r.pessoas || 0), 0), iniciadas: s.length, concluidas: s.filter((x) => x.estado === "concluida").length };
   });
 }
 
@@ -43,6 +47,8 @@ export async function POST(req) {
     const { data: org } = await db().from("organizacoes").select("id,estado").eq("link", String(c.link || "")).maybeSingle();
     if (!org) return erro("Escuta não encontrada.", 404);
     if (org.estado !== "rascunho") return erro("Só uma escuta em teste pode ser validada.");
+    const { count: nRecortes } = await db().from("recortes").select("id", { count: "exact", head: true }).eq("organizacao_id", org.id);
+    if (!nRecortes) return erro("A contratante ainda não confirmou o número de pessoas dos grupos.");
     await db().from("sessoes").delete().eq("organizacao_id", org.id);
     await db().from("ingressos_pendentes").delete().eq("organizacao_id", org.id);
     await db().from("ingressos_emitidos").delete().eq("organizacao_id", org.id);
@@ -88,14 +94,16 @@ export async function POST(req) {
     if (acesso === "codigo" && !dominios.length) return erro("Informe o domínio dos e-mails (ex.: empresa.com.br).");
     if (dominios.some((d) => !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))) return erro("Confira os domínios de e-mail (ex.: empresa.com.br).");
 
-    // Grupos: uma linha por grupo, "nome; pessoas". Vazio = um grupo só com o total.
+    // Grupos: uma linha por grupo, "nome; pessoas". Sem número, o grupo fica para a contratante preencher.
+    // Vazio = um grupo só, com o total (ou com o total a preencher pela contratante).
     let grupos = String(c.grupos || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
       const [rotulo, n] = l.split(";").map((x) => x.trim());
-      return { rotulo, pessoas: Number(n) };
+      return { rotulo, pessoas: n ? Number(n) : null };
     });
-    if (!grupos.length) grupos = [{ rotulo: "Todas as pessoas", pessoas: Number(c.total) }];
-    if (grupos.some((g) => !g.rotulo || !Number.isInteger(g.pessoas))) return erro("Cada grupo precisa de nome e número de pessoas, separados por ponto e vírgula.");
-    const pequenos = grupos.filter((g) => g.pessoas < MINIMO_GRUPO);
+    if (!grupos.length) grupos = [{ rotulo: "Todas as pessoas", pessoas: String(c.total || "").trim() ? Number(c.total) : null }];
+    if (grupos.some((g) => !g.rotulo || (g.pessoas !== null && !Number.isInteger(g.pessoas)))) return erro("Cada grupo precisa de nome. Se já souber o número de pessoas, separe com ponto e vírgula.");
+    const pendente = grupos.some((g) => g.pessoas === null);
+    const pequenos = pendente ? [] : grupos.filter((g) => g.pessoas < MINIMO_GRUPO);
     if (pequenos.length) return erro(`Grupos com menos de ${MINIMO_GRUPO} pessoas identificam quem respondeu. Junte estes com outros: ${pequenos.map((g) => g.rotulo).join(", ")}.`);
 
     const { data: org, error } = await db().from("organizacoes").insert({
@@ -109,8 +117,9 @@ export async function POST(req) {
     }).select("id,link").single();
     if (error) return erro("Não consegui criar agora. Tente de novo.", 500);
     if (dominios.length) await db().from("dominios").insert(dominios.map((d) => ({ organizacao_id: org.id, dominio: d })));
-    await db().from("recortes").insert(grupos.map((g) => ({ organizacao_id: org.id, nivel: g.rotulo, rotulo: g.rotulo, pessoas: g.pessoas })));
-    return Response.json({ link: org.link, escutas: await listar() });
+    if (pendente) await db().from("grupos").insert(grupos.map((g) => ({ organizacao_id: org.id, nivel: g.rotulo, area: g.rotulo, pessoas: g.pessoas || 0 })));
+    else await db().from("recortes").insert(grupos.map((g) => ({ organizacao_id: org.id, nivel: g.rotulo, rotulo: g.rotulo, pessoas: g.pessoas })));
+    return Response.json({ link: org.link, pedido: `${org.link}.${assinaturaPedido(org.link)}`, pendente, escutas: await listar() });
   }
   return erro("Ação inválida.");
 }
