@@ -64,6 +64,15 @@ function Nova() {
         <input type="number" placeholder="Total de pessoas" {...campo("total")} />
         <div style={{ height: 8 }} />
         <textarea placeholder={"Liderança\nOperação\nComercial"} {...campo("grupos")} />
+        <p className="suave" style={{ marginTop: 6 }}>Ou suba um arquivo CSV ou de texto, com uma linha por grupo: nome do grupo e, se souber, o número de pessoas, separados por ponto e vírgula ou vírgula. Uma linha de cabeçalho é ignorada.</p>
+        <input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={async (e) => {
+          const arq = e.target.files?.[0]; if (!arq) return;
+          const linhas = (await arq.text()).replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const grupos = linhas.map((l) => l.split(/[;,\t]/).map((x) => x.trim().replace(/^"|"$/g, ""))).filter(([nome, n]) => nome && !(/^(grupo|nome|área|area)$/i.test(nome) && (!n || isNaN(Number(n)))))
+            .map(([nome, n]) => (n && /^\d+$/.test(n) ? `${nome}; ${n}` : nome));
+          setF({ ...f, grupos: grupos.join("\n") });
+          e.target.value = "";
+        }} />
         <p style={{ marginTop: 12 }}><b>Contratante (opcional)</b></p>
         <input placeholder="Nome" {...campo("contratante_nome")} />
         <div style={{ height: 8 }} />
