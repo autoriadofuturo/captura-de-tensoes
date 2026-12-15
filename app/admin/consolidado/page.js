@@ -67,7 +67,7 @@ function Consolidado() {
     <main>
       <h1>Consolidado da escuta</h1>
       <div className="cartao">
-        <p className="suave">Só para o facilitador. O consolidado abre a partir de 5 pessoas com respostas.</p>
+        <p className="suave">Só para o facilitador. A apresentação para a organização só é gerada a partir de 5 pessoas com respostas.</p>
         <input placeholder="Link da escuta (ou o código final do link)" value={link} onChange={(e) => setLink(e.target.value)} />
         <div className="linha">
           <button disabled={!!andamento || !link} onClick={gerar}>Gerar consolidado</button>
@@ -81,6 +81,7 @@ function Consolidado() {
         <div className="cartao">
           <p><b>{resumo.organizacao}</b> · {resumo.modelo}</p>
           <p>{resumo.pessoas} pessoas com respostas. {resumo.concluidas} conversas concluídas.</p>
+          {resumo.pessoas < (resumo.minimo || 5) && <p className="erro">Menos de {resumo.minimo || 5} pessoas responderam. Com tão poucas, os trechos permitem reconhecer quem disse o quê. Não compartilhe este consolidado com a organização.</p>}
           {resumo.graves > 0 && <p className="erro">Há {resumo.graves} resposta(s) com relato grave. Elas ficam fora do consolidado. Fale comigo sobre como tratar.</p>}
         </div>
       )}

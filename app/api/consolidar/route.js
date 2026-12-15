@@ -111,12 +111,15 @@ export async function POST(req) {
   if (!dados) return erro("Escuta não encontrada.", 404);
   const { org, modelo, pessoas, concluidas, respostas } = dados;
 
-  if (pessoas < MINIMO_PESSOAS) return erro(`Ainda há ${pessoas} pessoa(s) com respostas. O consolidado abre a partir de ${MINIMO_PESSOAS}, para proteger o anonimato.`, 409);
+  // O facilitador vê o consolidado com qualquer número de pessoas. O mínimo de 5 vale para o que vai à organização
+  // (a apresentação), porque com poucas pessoas fica fácil reconhecer quem disse o quê.
+  if (pessoas < 1) return erro("Ainda não há respostas nesta escuta.", 409);
+  if (corpo.passo === "apresentacao" && pessoas < MINIMO_PESSOAS) return erro(`A apresentação vai para a organização e só é gerada a partir de ${MINIMO_PESSOAS} pessoas com respostas, para proteger o anonimato. Hoje há ${pessoas}.`, 409);
 
   const territorios = [...Object.keys(modelo.territorios), "fortalezas"];
   if (corpo.passo === "resumo") {
     const graves = respostas.filter((t) => (t.marcas || []).includes("relato_grave")).length;
-    return Response.json({ organizacao: org.nome, modelo: modelo.nome, pessoas, concluidas, graves, territorios });
+    return Response.json({ organizacao: org.nome, modelo: modelo.nome, pessoas, concluidas, graves, territorios, minimo: MINIMO_PESSOAS });
   }
 
   const contexto = org.contexto ? `\nContexto do trabalho, escrito pelo facilitador:\n${org.contexto}\n` : "";
