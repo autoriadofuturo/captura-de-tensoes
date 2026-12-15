@@ -28,8 +28,8 @@ export default function Pedido({ token }) {
 
   if (ok) return (
     <main>
-      <h1>Obrigado!</h1>
-      <div className="cartao"><p>Recebemos a sua confirmação. Antes de a escuta ir para o grupo, vamos revisar tudo e avisar você.</p></div>
+      <h1>Confirmação recebida</h1>
+      <div className="cartao"><p>Obrigado pela confirmação. Antes de a escuta ser enviada ao grupo, vou revisar as informações e retorno com o link oficial.</p><p className="suave">Tércio Barelli · Autoria do Futuro</p></div>
     </main>
   );
 
@@ -38,8 +38,9 @@ export default function Pedido({ token }) {
       <p className="suave">Confirmação da escuta</p>
       <h1>{d.organizacao}</h1>
       <div className="cartao">
-        <p>{d.contratante ? `Olá, ${d.contratante.split(" ")[0]}. ` : ""}Preparei a escuta que vamos fazer com o seu grupo. É uma conversa curta, pelo celular, em que cada pessoa responde a perguntas sobre o trabalho. As respostas são anônimas: ninguém da organização vê respostas individuais, só temas e padrões.</p>
-        <p>Confira o resumo abaixo e informe quantas pessoas há em cada grupo. Se algo precisar mudar, ajuste aqui mesmo.</p>
+        {d.contratante && <p>Olá, {d.contratante.split(" ")[0]}.</p>}
+        <p>Preparei a escuta prévia {d.encontro_nome ? <>ao encontro <b>{d.encontro_nome}</b>{d.encontro_data ? <>, em <b>{data(d.encontro_data)}</b></> : ""}</> : d.encontro_data ? <>ao nosso encontro de <b>{data(d.encontro_data)}</b></> : "ao nosso encontro"}. Cada pessoa responde, pelo celular, a uma conversa curta sobre o trabalho. As respostas são anônimas: a organização recebe apenas temas e padrões, nunca respostas individuais.</p>
+        <p>Peço que confira o resumo abaixo e informe o número de pessoas de cada grupo. Se algo precisar de ajuste, é possível alterar nesta mesma página.</p>
         <p className="suave">Tércio Barelli · Autoria do Futuro</p>
       </div>
 
@@ -48,7 +49,7 @@ export default function Pedido({ token }) {
         <p>{d.uso}</p>
         <p>Prazo para responder: <b>{data(d.prazo)}</b></p>
         <p>Como as pessoas entram: {d.acesso === "direto" ? "direto pelo link, sem cadastro" : `com um código enviado ao e-mail de trabalho (${d.dominios.map((x) => "@" + x).join(", ")})`}</p>
-        <p>Quer ver como é a conversa? <a href={`/r/${d.link}`} target="_blank" rel="noopener">Experimente aqui</a>. O que você responder no teste é apagado antes de a escuta começar.</p>
+        <p>Para conhecer a conversa, <a href={`/r/${d.link}`} target="_blank" rel="noopener">acesse a versão de teste</a>. As respostas dadas no teste são apagadas antes de a escuta começar.</p>
       </div>
 
       <div className="cartao">
@@ -70,7 +71,7 @@ export default function Pedido({ token }) {
 
       {d.editavel ? (
         <div className="cartao">
-          <p><b>Algo mais que eu deva saber? (opcional)</b></p>
+          <p><b>Observações (opcional)</b></p>
           <textarea value={obs} onChange={(e) => setObs(e.target.value)} />
           <div className="linha">
             <button disabled={ocupado} onClick={async () => {

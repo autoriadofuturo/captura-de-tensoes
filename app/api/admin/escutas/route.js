@@ -12,18 +12,25 @@ function novoLink() {
   return [...randomBytes(12)].map((b) => LETRAS[b % LETRAS.length]).join("");
 }
 
+// Nome e data do encontro (colunas novas; se ainda não existirem no banco, a gravação falha sem afetar o resto).
+function encontro(c) {
+  const d = String(c.encontro_data || "");
+  return { encontro_nome: String(c.encontro_nome || "").trim().slice(0, 200) || null, encontro_data: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null };
+}
+
 async function listar() {
   const { data: orgs } = await db().from("organizacoes").select("id,nome,link,prazo,estado,modelo,uso,contexto,acesso,relatorio_abertura,relatorio_fechamento").neq("estado", "apagada").order("prazo", { ascending: false });
   const { data: sessoes } = await db().from("sessoes").select("organizacao_id,estado");
   const { data: recortes } = await db().from("recortes").select("organizacao_id,pessoas");
   const { data: grupos } = await db().from("grupos").select("organizacao_id");
   // O recado à contratante fica numa coluna nova; se ela ainda não existir no banco, segue sem ele.
-  const { data: recados } = await db().from("organizacoes").select("id,recado_contratante");
+  const { data: recados } = await db().from("organizacoes").select("id,recado_contratante,encontro_nome,encontro_data");
   return (orgs || []).map((o) => {
     const s = (sessoes || []).filter((x) => x.organizacao_id === o.id);
     const temRecortes = (recortes || []).some((r) => r.organizacao_id === o.id);
     const pedido_pendente = !temRecortes && (grupos || []).some((g) => g.organizacao_id === o.id);
-    return { ...o, recado_contratante: (recados || []).find((r) => r.id === o.id)?.recado_contratante || "", pedido_pendente, pedido: o.estado === "rascunho" ? `${o.link}.${assinaturaPedido(o.link)}` : null, modelo_nome: MODELOS[o.modelo]?.nome || o.modelo, pessoas: (recortes || []).filter((r) => r.organizacao_id === o.id).reduce((t, r) => t + (r.pessoas || 0), 0), iniciadas: s.length, concluidas: s.filter((x) => x.estado === "concluida").length };
+    const extra = (recados || []).find((r) => r.id === o.id) || {};
+    return { ...o, recado_contratante: extra.recado_contratante || "", encontro_nome: extra.encontro_nome || "", encontro_data: extra.encontro_data || "", pedido_pendente, pedido: o.estado === "rascunho" ? `${o.link}.${assinaturaPedido(o.link)}` : null, modelo_nome: MODELOS[o.modelo]?.nome || o.modelo, pessoas: (recortes || []).filter((r) => r.organizacao_id === o.id).reduce((t, r) => t + (r.pessoas || 0), 0), iniciadas: s.length, concluidas: s.filter((x) => x.estado === "concluida").length };
   });
 }
 
@@ -81,6 +88,7 @@ export async function POST(req) {
       relatorio_fechamento: String(c.relatorio_fechamento || "").trim().slice(0, 2000) || null,
     }).eq("link", String(c.link || ""));
     await db().from("organizacoes").update({ recado_contratante: String(c.recado_contratante || "").trim().slice(0, 2000) || null }).eq("link", String(c.link || ""));
+    await db().from("organizacoes").update(encontro(c)).eq("link", String(c.link || ""));
     return Response.json({ escutas: await listar() });
   }
 
@@ -120,6 +128,7 @@ export async function POST(req) {
     }).select("id,link").single();
     if (error) return erro("Não consegui criar agora. Tente de novo.", 500);
     if (dominios.length) await db().from("dominios").insert(dominios.map((d) => ({ organizacao_id: org.id, dominio: d })));
+    await db().from("organizacoes").update(encontro(c)).eq("id", org.id);
     if (String(c.recado_contratante || "").trim()) await db().from("organizacoes").update({ recado_contratante: String(c.recado_contratante).trim().slice(0, 2000) }).eq("id", org.id);
     if (pendente) await db().from("grupos").insert(grupos.map((g) => ({ organizacao_id: org.id, nivel: g.rotulo, area: g.rotulo, pessoas: g.pessoas || 0 })));
     else await db().from("recortes").insert(grupos.map((g) => ({ organizacao_id: org.id, nivel: g.rotulo, rotulo: g.rotulo, pessoas: g.pessoas })));

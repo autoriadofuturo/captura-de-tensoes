@@ -9,7 +9,7 @@ async function chamar(corpo) {
   return d;
 }
 
-const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "", acesso: "codigo", recado_contratante: "" };
+const VAZIO = { nome: "", modelo: "escuta_previa", uso: "", relatorio_abertura: "", relatorio_fechamento: "", prazo: "", dominios: "", total: "", grupos: "", contexto: "", contratante_nome: "", contratante_email: "", acesso: "codigo", recado_contratante: "", encontro_nome: "", encontro_data: "" };
 
 function Nova() {
   const [modelos, setModelos] = useState([]);
@@ -73,6 +73,11 @@ function Nova() {
           setF({ ...f, grupos: grupos.join("\n") });
           e.target.value = "";
         }} />
+        <p style={{ marginTop: 12 }}><b>Encontro que a escuta prepara</b></p>
+        <p className="suave">Use o nome oficial, como a organização chama o encontro. Aparece na página de confirmação da contratante.</p>
+        <input placeholder="Nome oficial do encontro" {...campo("encontro_nome")} />
+        <div style={{ height: 8 }} />
+        <input type="date" {...campo("encontro_data")} />
         <p style={{ marginTop: 12 }}><b>Recado para a contratante (opcional)</b></p>
         <p className="suave">Aparece na página de confirmação, logo acima dos grupos. Explique quem responde à escuta e por quê, por exemplo quando a escuta inclui mais gente do que o encontro.</p>
         <textarea {...campo("recado_contratante")} />

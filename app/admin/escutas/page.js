@@ -77,7 +77,7 @@ function Escutas() {
               : <button className="secundario" disabled={ocupado} onClick={() => acao(async () => setEscutas((await chamar({ senha, acao: "estado", link: e.link, estado: "aberta" })).escutas))}>Abrir</button>}
             <a href={`/admin/consolidado?link=${e.link}`}><button className="secundario">Consolidado</button></a>
             <button className="secundario perigo" onClick={() => { setApagando(e.link); setConfirmacao(""); }}>Apagar</button>
-            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", recado_contratante: e.recado_contratante || "", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
+            <button className="secundario" onClick={() => setEditando({ link: e.link, prazo: e.prazo, uso: e.uso || modelos.find((m) => m.chave === e.modelo)?.uso || "", acesso: e.acesso || "codigo", recado_contratante: e.recado_contratante || "", encontro_nome: e.encontro_nome || "", encontro_data: e.encontro_data || "", contexto: e.contexto || "", relatorio_abertura: e.relatorio_abertura || "", relatorio_fechamento: e.relatorio_fechamento || "" })}>Editar</button>
           </div>
           {apagando === e.link && (
             <div className="aviso-validar">
@@ -115,6 +115,10 @@ function Escutas() {
               <textarea value={editando.relatorio_abertura} onChange={(x) => setEditando({ ...editando, relatorio_abertura: x.target.value })} />
               <p style={{ marginTop: 12 }}><b>O relatório deve fechar mostrando</b></p>
               <textarea value={editando.relatorio_fechamento} onChange={(x) => setEditando({ ...editando, relatorio_fechamento: x.target.value })} />
+              <p style={{ marginTop: 12 }}><b>Encontro que a escuta prepara</b></p>
+              <input placeholder="Nome oficial do encontro" value={editando.encontro_nome} onChange={(x) => setEditando({ ...editando, encontro_nome: x.target.value })} />
+              <div style={{ height: 8 }} />
+              <input type="date" value={editando.encontro_data} onChange={(x) => setEditando({ ...editando, encontro_data: x.target.value })} />
               {e.estado === "rascunho" && (<>
                 <p style={{ marginTop: 12 }}><b>Recado para a contratante</b></p>
                 <p className="suave">Aparece na página de confirmação, acima dos grupos.</p>
