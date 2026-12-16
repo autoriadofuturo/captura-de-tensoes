@@ -118,5 +118,6 @@ end $$;
 revoke execute on function receber_situacao(uuid) from public, anon, authenticated;
 grant execute on function receber_situacao(uuid) to service_role;
 grant select, insert, update, delete on encontros, situacoes, rodadas, sessoes_sala, trabalhos, uso_ia_sala to service_role;
+revoke all on encontros, situacoes, rodadas, sessoes_sala, trabalhos, uso_ia_sala from anon, authenticated;
 
 notify pgrst, 'reload schema';
