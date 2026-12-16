@@ -238,6 +238,7 @@ export default function PainelEncontro({ id }) {
           </p>
         )}
         <div className="linha" style={{ marginTop: 20 }}>
+          <a href={`/api/admin/encontros/exportar?id=${id}`}><button>Exportar para Excel</button></a>
           {e.status !== "encerrado"
             ? <button className="secundario" onClick={() => { if (window.confirm("Encerrar o encontro? O link deixa de aceitar entradas.")) acao({ acao: "encerrar_encontro" }); }}>Encerrar encontro</button>
             : <button className="secundario" onClick={() => acao({ acao: "reabrir_encontro" })}>Reabrir encontro</button>}
