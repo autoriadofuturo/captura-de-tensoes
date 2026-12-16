@@ -18,6 +18,7 @@ export default function Entrada({ children }) {
       <div className="admin-menu">
         <a href="/admin/escutas" className={rota === "/admin/escutas" ? "ativo" : ""}>Escutas</a>
         <a href="/admin/escutas/nova" className={rota === "/admin/escutas/nova" ? "ativo" : ""}>Nova escuta</a>
+        <a href="/admin/encontros" className={rota.startsWith("/admin/encontros") ? "ativo" : ""}>Encontros</a>
       </div>
       <button className="secundario" onClick={async () => { await fetch("/api/admin/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sair: true }) }); window.location.href = "/admin/escutas"; }}>Sair</button>
     </nav>
